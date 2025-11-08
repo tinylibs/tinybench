@@ -468,6 +468,12 @@ export interface FnReturnedObject {
   overriddenIterationCost?: number
 }
 
+export interface GetPlatformMetricsOptions {
+  g?: typeof globalThis;
+  runtime?: JSRuntime;
+  useCache?: boolean;
+}
+
 /**
  * The hook function signature.
  * Called once per task and phase: warmup (if enabled), then run.
@@ -507,6 +513,34 @@ export type JSRuntime =
  * A function that returns the current timestamp.
  */
 export type NowFn = () => number
+
+export type Machine = (Lowercase<string> & Record<never, never>) | (
+  | 'arm64'
+  | 'arm'
+  | 'i686'
+  | 'ia32'
+  | 'loong64'
+  | 'mips64'
+  | 'mips'
+  | 'ppc64'
+  | 'riscv64'
+  | 's390x'
+  | 'x86_64')
+
+export type OS = (Lowercase<string> & Record<never, never>) | (
+  | 'aix'
+  | 'android'
+  | 'cygwin'
+  | 'darwin'
+  | 'freebsd'
+  | 'haiku'
+  | 'linux'
+  | 'netbsd'
+  | 'openbsd'
+  | 'sunos'
+  | 'win32')
+
+export type PlatformMetrics = PlatformMetricsBase | PlatformMetricsBrowser | PlatformMetricsNodeLike
 
 // @types/node doesn't have these types globally, and we don't want to bring "dom" lib for everyone
 export type RemoveEventListenerOptionsArgument = Parameters<EventTarget['removeEventListener']>[2]
@@ -870,6 +904,37 @@ export interface TimestampProvider {
    * @returns the milliseconds
    */
   toMs: (value: TimestampValue) => number
+}
+
+interface PlatformMetricsBase {
+  cpuMachine: Machine;
+  memoryFree: number;
+  memoryTotal: number;
+  osType: OS;
+  runtime: Omit<JSRuntime, 'browser' | 'bun' | 'deno' | 'node'>;
+  userAgent: string;
+}
+
+interface PlatformMetricsBrowser {
+  cpuMachine: Machine;
+  memoryFree: number;
+  memoryTotal: number;
+  osType: OS;
+  runtime: Extract<JSRuntime, 'browser'>;
+  userAgent: string;
+}
+
+interface PlatformMetricsNodeLike {
+  cpuCores: number;
+  cpuMachine: Machine;
+  cpuModel: string;
+  cpuSpeed: number;
+  memoryFree: number;
+  memoryTotal: number;
+  osKernel: string;
+  osType: OS;
+  priority: null | number;
+  runtime: Extract<JSRuntime, 'bun' | 'deno' | 'node'>
 }
 
 /**

@@ -26,11 +26,13 @@ export default defineConfig([
               'Lanczos',
               'Lentz',
               'lockdown',
+              'loong',
               'moddable',
               'neostandard',
               'prefactor',
               'quickjs',
               'Quii',
+              'riscv',
               'spidermonkey',
               'workerd'
             ]

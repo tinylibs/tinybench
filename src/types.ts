@@ -469,9 +469,9 @@ export interface FnReturnedObject {
 }
 
 export interface GetPlatformMetricsOptions {
-  g?: typeof globalThis;
-  runtime?: JSRuntime;
-  useCache?: boolean;
+  g?: typeof globalThis
+  runtime?: JSRuntime
+  useCache?: boolean
 }
 
 /**
@@ -517,15 +517,14 @@ export type NowFn = () => number
 export type Machine = (Lowercase<string> & Record<never, never>) | (
   | 'arm64'
   | 'arm'
-  | 'i686'
   | 'ia32'
   | 'loong64'
-  | 'mips64'
   | 'mips'
+  | 'mipsel'
   | 'ppc64'
   | 'riscv64'
   | 's390x'
-  | 'x86_64')
+  | 'x64')
 
 export type OS = (Lowercase<string> & Record<never, never>) | (
   | 'aix'
@@ -540,7 +539,19 @@ export type OS = (Lowercase<string> & Record<never, never>) | (
   | 'sunos'
   | 'win32')
 
-export type PlatformMetrics = PlatformMetricsBase | PlatformMetricsBrowser | PlatformMetricsNodeLike
+export interface PlatformMetrics {
+  cpuCores: number
+  cpuMachine: Machine
+  cpuModel: string
+  cpuSpeed: number
+  memoryFree: number
+  memoryTotal: number
+  osKernel: string
+  osType: OS
+  priority: null | number
+  runtime: JSRuntime
+  userAgent: string
+}
 
 // @types/node doesn't have these types globally, and we don't want to bring "dom" lib for everyone
 export type RemoveEventListenerOptionsArgument = Parameters<EventTarget['removeEventListener']>[2]

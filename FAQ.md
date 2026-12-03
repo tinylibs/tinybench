@@ -32,7 +32,71 @@ limitation. The relative margin of error (`rme`) alone is insufficient:
 a saturated task can report either a very high or a very low `rme`.
 Manually looping a fast function to "amplify" its duration can lift a sample
 above the timer resolution, but it adds loop overhead and changes what you
-measure; a more precise timestamp provider is usually the cleaner fix.
+measure; a more precise timestamp provider is usually the cleaner fix. If you
+do batch several calls per task call,
+[Task-Supplied Measurements](./README.md#task-supplied-measurements) shows how
+to record a batch mean while declaring the whole iteration's budget cost.
+
+## How do I read the reported statistics?
+
+Latency and throughput results answer different questions. Read each number as
+one of two kinds.
+
+**Describing the samples.** `mean`, `p50`, `p75`, `p99`, `p995`, `p999`, `min`
+and `max` locate the individual samples; `sd`, `variance`, `aad` and `mad`
+describe their spread. These are properties of the collected samples, not
+guarantees about future runs. Percentiles interpolate linearly between order
+statistics, and the upper ones are unstable on small samples: with 64 samples
+(the default `iterations` floor), `p99` and `p999` interpolate between the two
+largest observations, weighting the maximum by 37 % and 93.7 % respectively —
+what they say about the tail depends on the gap between those observations.
+Collect more samples before trusting them: `time` raises the sample count in
+the default modes, while with `concurrency: "task"` `iterations` caps the run
+count, so raise `iterations` as well. The mean and the median answer different
+questions and legitimately differ on skewed latency distributions. With
+[batched measurements](./README.md#task-supplied-measurements), each sample is
+a mean duration per call within one batch, so the statistics describe batch
+means, not individual calls.
+
+`mad` (median absolute deviation) is a robust dispersion figure. It is not
+scaled to a normal distribution and is not an uncertainty estimate: the
+`med ± mad` columns of `bench.table()` are descriptive, not confidence
+intervals.
+
+**Inferring about the mean.** `sem`, `moe` and `rme` concern the mean of the
+sampled process, not individual samples. With at least two samples, `moe` is
+the half-width of a two-sided 95% confidence interval computed with the exact
+Student's t critical value for `samplesCount - 1` degrees of freedom, and
+`rme` is `moe` expressed as a percentage of the mean. With a single sample,
+`df` is 0, the critical value falls back to one degree of freedom and `moe` is
+0: no meaningful interval exists. The interval is nominal: it assumes samples
+behave like independent observations from a stable regime and that the sample
+mean is approximately normally distributed. Strong skew, deopts, GC spikes or
+warmup still in progress can make the interval optimistic, especially on small
+samples.
+The interval covers only the sampled process: run-to-run and process-to-process
+variation (JIT state, environment, machine state) is not included, so compare
+results across repeated runs rather than trusting a single `rme`.
+
+**Latency versus throughput.** Throughput statistics transform each nonzero
+sample independently (`1000 / sample`) before statistics are computed, so they
+describe instantaneous rates. That is why the throughput mean is not the
+reciprocal of the latency mean. With two samples of 1 ms and 9 ms, the average
+instantaneous rate is `(1000 / 1 + 1000 / 9) / 2 ≈ 555.6 ops/s`, while the work
+actually completes at `2 / 0.010 s = 200 ops/s`. In sequential modes,
+`totalTime` is the sum of the samples, so `1000 / latency.mean` (equivalently
+`1000 / period`) is the implied completion rate; read throughput dispersion
+and percentiles as variation of the instantaneous rates. With
+`concurrency: "task"`, calls overlap while samples are still summed per call:
+the real wall-clock completion rate can be far above `1000 / period`, so
+divide completed operations by elapsed wall-clock time instead.
+
+Samples that measure as zero — timer-saturated runs or overhead corrections
+clamping a sample — are not turned into an infinite rate: each is imputed as
+`1000 / latency.mean` (`0` when the mean is zero). Throughput figures then
+mix observed and imputed rates; the [measurement precision
+section](#how-do-i-deal-with-measurement-precision-issues) explains how to
+avoid timer-dominated samples.
 
 ## Why does a run take longer than the configured `time`?
 
@@ -74,6 +138,13 @@ you see high variance, try running the benchmark multiple times and comparing
 results, keeping warmup enabled (the default; tunable via `warmupIterations` /
 `warmupTime`), and (in browsers) closing DevTools and running in a
 production-like configuration.
+
+A fixed `warmupTime` or `warmupIterations` budget does not establish that
+execution has stabilized: warmup ends on the configured time and iteration
+rules, not on a stability check. Repeat measurements and compare runs rather
+than treating warmup completion as proof of a stable regime; see
+[Cold Starts and Warmed-Up Runs](./README.md#cold-starts-and-warmed-up-runs)
+for choosing which behavior to measure.
 
 ## Why do my results differ from another benchmarking tool?
 

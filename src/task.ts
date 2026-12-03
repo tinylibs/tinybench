@@ -27,6 +27,7 @@ import {
   isFnAsyncResource,
   isPromiseLike,
   isValidSamples,
+  markHandled,
   medianAbsoluteDeviation,
   sortSamples,
   toError,
@@ -37,6 +38,22 @@ import {
  * The names of all supported task lifecycle hooks.
  */
 const hookNames = ['afterAll', 'beforeAll', 'beforeEach', 'afterEach'] as const
+
+/**
+ * Asserts that a value returned during `runSync()` is not a promise.
+ * Promise-like results are marked handled before the assertion throws, so
+ * a rejected task function or hook result cannot surface as an unhandled
+ * rejection.
+ * @param result - the value returned by the task function or a hook
+ * @param message - the assertion message
+ */
+const assertSyncResult = (result: unknown, message: string): void => {
+  const isAsync = isPromiseLike(result)
+  if (isAsync) {
+    markHandled(result)
+  }
+  assert(!isAsync, message)
+}
 
 /**
  * Task states that can be aborted.
@@ -298,9 +315,8 @@ export class Task extends EventTarget {
     this.#result = startedTaskResult
     this.dispatchEvent(new BenchEvent('start', this))
 
-    const setupResult = this.#bench.setup(this, 'run')
-    assert(
-      !isPromiseLike(setupResult),
+    assertSyncResult(
+      this.#bench.setup(this, 'run'),
       '`setup` function must be sync when using `runSync()`'
     )
 
@@ -310,9 +326,8 @@ export class Task extends EventTarget {
       samples: latencySamples,
     } = this.#benchmarkSync('run', this.#bench.time, this.#bench.iterations)
 
-    const teardownResult = this.#bench.teardown(this, 'run')
-    assert(
-      !isPromiseLike(teardownResult),
+    assertSyncResult(
+      this.#bench.teardown(this, 'run'),
       '`teardown` function must be sync when using `runSync()`'
     )
 
@@ -350,9 +365,8 @@ export class Task extends EventTarget {
 
     this.dispatchEvent(new BenchEvent('warmup', this))
 
-    const setupResult = this.#bench.setup(this, 'warmup')
-    assert(
-      !isPromiseLike(setupResult),
+    assertSyncResult(
+      this.#bench.setup(this, 'warmup'),
       '`setup` function must be sync when using `runSync()`'
     )
 
@@ -362,9 +376,8 @@ export class Task extends EventTarget {
       this.#bench.warmupIterations
     )
 
-    const teardownResult = this.#bench.teardown(this, 'warmup')
-    assert(
-      !isPromiseLike(teardownResult),
+    assertSyncResult(
+      this.#bench.teardown(this, 'warmup'),
       '`teardown` function must be sync when using `runSync()`'
     )
 
@@ -409,28 +422,32 @@ export class Task extends EventTarget {
         }
       }
 
-      if (!sequential) {
-        await withConcurrency({
-          fn: benchmarkTask,
-          iterations,
-          limit: Math.max(1, Math.floor(this.#bench.threshold)),
-          signal: this.#signal ?? this.#bench.signal,
-          time,
-          timestampProvider: this.#timestampProvider,
-        })
-        this.#runs = samples.length
-      } else {
-        while (
-          // eslint-disable-next-line no-unmodified-loop-condition
-          (totalTime < time || samples.length < iterations) &&
-          !this.#aborted
-        ) {
-          await benchmarkTask()
+      try {
+        if (!sequential) {
+          await withConcurrency({
+            fn: benchmarkTask,
+            iterations,
+            limit: Math.max(1, Math.floor(this.#bench.threshold)),
+            signal: [this.#signal, this.#bench.signal].filter(
+              signal => signal != null
+            ),
+            time,
+            timestampProvider: this.#timestampProvider,
+          })
+          this.#runs = samples.length
+        } else {
+          while (
+            // eslint-disable-next-line no-unmodified-loop-condition
+            (totalTime < time || samples.length < iterations) &&
+            !this.#aborted
+          ) {
+            await benchmarkTask()
+          }
         }
-      }
-
-      if (this.#fnOpts.afterAll != null) {
-        await this.#fnOpts.afterAll.call(this, mode)
+      } finally {
+        if (this.#fnOpts.afterAll != null) {
+          await this.#fnOpts.afterAll.call(this, mode)
+        }
       }
 
       return isValidSamples(samples) ? { overriddenIndices, samples } : {}
@@ -452,9 +469,8 @@ export class Task extends EventTarget {
   ): BenchmarkResult {
     try {
       if (this.#fnOpts.beforeAll) {
-        const beforeAllResult = this.#fnOpts.beforeAll.call(this, mode)
-        assert(
-          !isPromiseLike(beforeAllResult),
+        assertSyncResult(
+          this.#fnOpts.beforeAll.call(this, mode),
           '`beforeAll` function must be sync when using `runSync()`'
         )
       }
@@ -469,9 +485,8 @@ export class Task extends EventTarget {
         }
         try {
           if (this.#fnOpts.beforeEach) {
-            const beforeEachResult = this.#fnOpts.beforeEach.call(this, mode)
-            assert(
-              !isPromiseLike(beforeEachResult),
+            assertSyncResult(
+              this.#fnOpts.beforeEach.call(this, mode),
               '`beforeEach` function must be sync when using `runSync()`'
             )
           }
@@ -483,29 +498,29 @@ export class Task extends EventTarget {
           totalTime += iterationCost ?? taskTime
         } finally {
           if (this.#fnOpts.afterEach) {
-            const afterEachResult = this.#fnOpts.afterEach.call(this, mode)
-            assert(
-              !isPromiseLike(afterEachResult),
+            assertSyncResult(
+              this.#fnOpts.afterEach.call(this, mode),
               '`afterEach` function must be sync when using `runSync()`'
             )
           }
         }
       }
 
-      while (
-        // eslint-disable-next-line no-unmodified-loop-condition
-        (totalTime < time || samples.length < iterations) &&
-        !this.#aborted
-      ) {
-        benchmarkTask()
-      }
-
-      if (this.#fnOpts.afterAll) {
-        const afterAllResult = this.#fnOpts.afterAll.call(this, mode)
-        assert(
-          !isPromiseLike(afterAllResult),
-          '`afterAll` function must be sync when using `runSync()`'
-        )
+      try {
+        while (
+          // eslint-disable-next-line no-unmodified-loop-condition
+          (totalTime < time || samples.length < iterations) &&
+          !this.#aborted
+        ) {
+          benchmarkTask()
+        }
+      } finally {
+        if (this.#fnOpts.afterAll) {
+          assertSyncResult(
+            this.#fnOpts.afterAll.call(this, mode),
+            '`afterAll` function must be sync when using `runSync()`'
+          )
+        }
       }
       return isValidSamples(samples) ? { overriddenIndices, samples } : {}
     } catch (error) {
@@ -563,8 +578,8 @@ export class Task extends EventTarget {
       (this.#timestampFn() as unknown as number) - taskStart
     )
 
-    assert(
-      !isPromiseLike(fnResult),
+    assertSyncResult(
+      fnResult,
       'task function must be sync when using `runSync()`'
     )
     const iterationCost = collectIterationCost
@@ -771,6 +786,14 @@ export class Task extends EventTarget {
 }
 
 /**
+ * Whether a value is a finite, non-negative duration in milliseconds.
+ * @param value - the value to check
+ * @returns whether the value can be used as an overridden duration or cost
+ */
+const isValidDuration = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+/**
  * Extracts a finite, non-negative `overriddenDuration`, otherwise undefined.
  * Checks own and inherited properties, reads the value once and propagates
  * presence-check and access errors.
@@ -788,9 +811,17 @@ function getOverriddenDurationFromFnResult (
     return undefined
   }
   const value = record.overriddenDuration
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? value
-    : undefined
+  if (typeof value !== 'number') {
+    try {
+      if (isPromiseLike(value)) {
+        markHandled(value)
+      }
+    } catch {
+      // Treat access errors as absence
+    }
+    return undefined
+  }
+  return isValidDuration(value) ? value : undefined
 }
 
 /**
@@ -813,9 +844,10 @@ function getOverriddenIterationCostFromFnResult (
       return undefined
     }
     const value = record.overriddenIterationCost
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0
-      ? value
-      : undefined
+    if (typeof value !== 'number' && isPromiseLike(value)) {
+      markHandled(value)
+    }
+    return isValidDuration(value) ? value : undefined
   } catch {
     return undefined
   }

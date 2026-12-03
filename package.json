@@ -3,7 +3,7 @@
   "version": "6.2.5",
   "description": "🔎 A simple, tiny and lightweight benchmarking library!",
   "type": "module",
-  "packageManager": "pnpm@12.24.0",
+  "packageManager": "pnpm@12.25.1",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -53,7 +53,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261128.1",
+    "@cloudflare/workers-types": "5.20261129.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@cspell/eslint-plugin": "10.6.0",
@@ -66,7 +66,7 @@
     "changelogithub": "15.0.5",
     "clean-publish": "7.1.0",
     "eslint": "10.16.0",
-    "eslint-plugin-jsdoc": "65.6.0",
+    "eslint-plugin-jsdoc": "65.6.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "nano-staged": "1.0.2",
     "neostandard": "0.14.1",

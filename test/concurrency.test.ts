@@ -22,4 +22,8 @@ test('concurrency error (sync) - concurrency bench', () => {
   })
 
   bench.add('foo', () => 1)
+
+  expect(() => {
+    bench.runSync()
+  }).toThrow('Cannot use `concurrency` option when using `runSync`')
 })

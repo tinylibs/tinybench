@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, test } from 'vitest'
 
 import { assert } from '../src/utils'
@@ -41,7 +42,7 @@ test('assert - false stack trace', () => {
 })
 
 const restoreErrorProperty = (
-  key: 'captureStackTrace' | 'stackTraceLimit',
+  key: 'captureStackTrace' | 'prepareStackTrace' | 'stackTraceLimit',
   desc: PropertyDescriptor | undefined
 ): void => {
   if (desc) {
@@ -196,92 +197,93 @@ test('assert - preserves assertion error when Error.stackTraceLimit getter throw
   expect((caught as Error).message).toBe('original assertion error')
 })
 
-test('assert - works in an isolated process with frozen Error and undefined stackTraceLimit', () => {
+const errorModuleUrl = `data:text/javascript;base64,${Buffer.from(
+  transpileModule(
+    readFileSync(new URL('../src/error.ts', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ModuleKind.ESNext,
+        target: ScriptTarget.ESNext,
+      },
+    }
+  ).outputText,
+  'utf8'
+).toString('base64')}`
+
+const runAssertInSubprocess = (setup: string, message: string): string => {
   const isBun = 'Bun' in globalThis
   const isDeno = 'Deno' in globalThis
-  const distUrl = new URL('../dist/index.js', import.meta.url)
-  const srcUrl = new URL('../src/error.ts', import.meta.url)
-  const useBuiltEntry = !isBun && !isDeno && existsSync(distUrl)
-  const entryHref = (useBuiltEntry ? distUrl : srcUrl).href
-  const script = useBuiltEntry
-    ? `
-      import { Bench } from ${JSON.stringify(entryHref)};
-      Error.stackTraceLimit = undefined;
-      Object.freeze(Error);
-      try {
-        new Bench({ now: () => 0, timestampProvider: 'performanceNow' });
-      } catch (error) {
-        console.log(error instanceof Error ? error.message : String(error));
-      }
-    `
-    : `
-      import { assert } from ${JSON.stringify(entryHref)};
-      Error.stackTraceLimit = undefined;
-      Object.freeze(Error);
-      try {
-        assert(false, 'frozen undefined limit');
-      } catch (error) {
-        console.log(error instanceof Error ? error.message : String(error));
-      }
-    `
+  const script = `
+    import { assert } from ${JSON.stringify(errorModuleUrl)};
+    ${setup}
+    try {
+      assert(false, ${JSON.stringify(message)});
+    } catch (error) {
+      console.log(error instanceof Error ? error.message : String(error));
+    }
+  `
   const args = isDeno
     ? ['eval', script]
     : isBun
       ? ['-e', script]
       : ['--input-type=module', '-e', script]
-  const stdout = execFileSync(process.execPath, args, {
+  return execFileSync(process.execPath, args, {
     encoding: 'utf8',
+    timeout: 10_000,
   }).trim()
+}
 
-  expect(stdout).toBe(
-    useBuiltEntry
-      ? 'Cannot set both `now` and `timestampProvider` options'
-      : 'frozen undefined limit'
+test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
+  const prepareDesc = Object.getOwnPropertyDescriptor(
+    Error,
+    'prepareStackTrace'
   )
+  const calls: (string | undefined)[] = []
+  let caught: unknown
+  try {
+    Error.prepareStackTrace = (_error, stack) => {
+      calls.push(stack[0]?.getFunctionName() ?? undefined)
+      return stack
+        .map(frame => frame.getFunctionName() ?? '<anonymous>')
+        .join('\n')
+    }
+    /**
+     *
+     */
+    function prepareCaller (): void {
+      assert(false, 'prepareStackTrace test')
+    }
+    try {
+      prepareCaller()
+    } catch (error) {
+      caught = error
+    }
+    expect(calls).toEqual([])
+    const stack = (caught as Error).stack
+    expect(stack).toBeDefined()
+  } finally {
+    restoreErrorProperty('prepareStackTrace', prepareDesc)
+  }
+
+  expect(caught).toBeInstanceOf(Error)
+  expect((caught as Error).message).toBe('prepareStackTrace test')
+  expect(calls.length).toBeLessThanOrEqual(1)
+  if (calls.length === 1) {
+    expect(calls[0]).toBe('prepareCaller')
+  }
 })
 
-test('assert - works in an isolated process after restoring stackTraceLimit descriptor', () => {
-  const isBun = 'Bun' in globalThis
-  const isDeno = 'Deno' in globalThis
-  const distUrl = new URL('../dist/index.js', import.meta.url)
-  const srcUrl = new URL('../src/error.ts', import.meta.url)
-  const useBuiltEntry = !isBun && !isDeno && existsSync(distUrl)
-  const entryHref = (useBuiltEntry ? distUrl : srcUrl).href
-  const script = useBuiltEntry
-    ? `
-      import { Bench } from ${JSON.stringify(entryHref)};
-      const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
-      Error.stackTraceLimit = undefined;
-      if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);
-      try {
-        new Bench({ now: () => 0, timestampProvider: 'performanceNow' });
-      } catch (error) {
-        console.log(error instanceof Error ? error.message : String(error));
-      }
-    `
-    : `
-      import { assert } from ${JSON.stringify(entryHref)};
-      const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
-      Error.stackTraceLimit = undefined;
-      if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);
-      try {
-        assert(false, 'restored descriptor limit');
-      } catch (error) {
-        console.log(error instanceof Error ? error.message : String(error));
-      }
-    `
-  const args = isDeno
-    ? ['eval', script]
-    : isBun
-      ? ['-e', script]
-      : ['--input-type=module', '-e', script]
-  const stdout = execFileSync(process.execPath, args, {
-    encoding: 'utf8',
-  }).trim()
-
-  expect(stdout).toBe(
-    useBuiltEntry
-      ? 'Cannot set both `now` and `timestampProvider` options'
-      : 'restored descriptor limit'
-  )
+test.each([
+  {
+    message: 'frozen default limit',
+    name: 'frozen Error with default stackTraceLimit',
+    setup: 'Object.freeze(Error);',
+  },
+  {
+    message: 'frozen undefined limit',
+    name: 'frozen Error with undefined stackTraceLimit',
+    setup: 'Error.stackTraceLimit = undefined; Object.freeze(Error);',
+  },
+])('assert - works in an isolated process with $name', ({ message, setup }) => {
+  expect(runAssertInSubprocess(setup, message)).toBe(message)
 })

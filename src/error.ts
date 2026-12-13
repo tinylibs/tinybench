@@ -9,12 +9,12 @@ export const assert = (condition: boolean, message: string): void => {
     const error = new Error(message)
     try {
       const limit = Error.stackTraceLimit
-      if (error.stack && typeof limit === 'number' && limit > 0) {
-        ;(
-          Error.captureStackTrace as
-            | ((target: object, constructorOpt?: unknown) => void)
-            | undefined
-        )?.(error, assert)
+      if (
+        typeof Error.captureStackTrace === 'function' &&
+        typeof limit === 'number' &&
+        limit > 0
+      ) {
+        Error.captureStackTrace(error, assert)
       }
     } catch {
       // Best-effort stack trimming; preserve the original assertion error.

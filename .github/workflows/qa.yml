@@ -154,7 +154,7 @@ jobs:
           # FORCE_COLOR=2 injects ANSI codes into the vitest summary; strip them
           # so the checks below match. Failure-tolerant: if the strip fails the
           # clean log stays empty, the checks do not match, and we never suppress.
-          perl -pe 's/\e\[[0-9;]*m//g' deno-test-output.log > deno-test-clean.log 2>/dev/null
+          sed "s/$(printf '\033')\[[0-9;]*m//g" deno-test-output.log > deno-test-clean.log 2>/dev/null
           # Deno 2.9.7+ regresses node:child_process IPC teardown (deno#37040):
           # after all tests pass, the process can exit non-zero with this
           # uncaught error. Swallow only that exact case; never a real failure

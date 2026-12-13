@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, test } from 'vitest'
 
+import { runtime, runtimeVersion } from '../src/runtime'
 import { assert } from '../src/utils'
 
 test('assert - true', () => {
@@ -234,6 +235,8 @@ const runAssertInSubprocess = (setup: string, message: string): string => {
 }
 
 test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
+  // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
+  const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
   const prepareDesc = Object.getOwnPropertyDescriptor(
     Error,
     'prepareStackTrace'
@@ -255,7 +258,12 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
     } catch (error) {
       caught = error
     }
-    expect(calls).toEqual([])
+    // V8 and Bun ≥ 1.4 skip the version-gated stack probe, so no formatter
+    // call happens before the trimmed read. Bun below 1.4 probes for crash
+    // protection, which formats the stack eagerly on JSC.
+    if (!isBunLegacy) {
+      expect(calls).toEqual([])
+    }
     const stack = (caught as Error).stack
     expect(stack).toBeDefined()
   } finally {
@@ -264,10 +272,85 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('prepareStackTrace test')
-  expect(calls.length).toBeLessThanOrEqual(1)
-  if (calls.length === 1) {
-    expect(calls[0]).toBe('prepareCaller')
+  if (!isBunLegacy) {
+    expect(calls.length).toBeLessThanOrEqual(1)
   }
+  if (calls.length > 0) {
+    expect(calls.at(-1)).toBe('prepareCaller')
+  }
+})
+
+test('assert - does not probe the stack when stackTraceLimit is invalid', () => {
+  // The Bun below-1.4 probe runs after the limit checks: an invalid limit must
+  // not trigger the eager formatter call.
+  const limitDesc = Object.getOwnPropertyDescriptor(
+    Error,
+    'stackTraceLimit'
+  )
+  const prepareDesc = Object.getOwnPropertyDescriptor(
+    Error,
+    'prepareStackTrace'
+  )
+  const calls: (string | undefined)[] = []
+  let caught: unknown
+  try {
+    Error.prepareStackTrace = (_error, stack) => {
+      calls.push(stack[0]?.getFunctionName() ?? undefined)
+      return stack
+        .map(frame => frame.getFunctionName() ?? '<anonymous>')
+        .join('\n')
+    }
+    Object.defineProperty(Error, 'stackTraceLimit', {
+      configurable: true,
+      value: -1,
+      writable: true,
+    })
+    const prepareCaller = (): void => {
+      assert(false, 'invalid limit test')
+    }
+    try {
+      prepareCaller()
+    } catch (error) {
+      caught = error
+    }
+    expect(calls).toEqual([])
+  } finally {
+    restoreErrorProperty('stackTraceLimit', limitDesc)
+    restoreErrorProperty('prepareStackTrace', prepareDesc)
+  }
+
+  expect(caught).toBeInstanceOf(Error)
+  expect((caught as Error).message).toBe('invalid limit test')
+})
+
+test('assert - probes on Bun below 1.4 when the process global is absent', () => {
+  // The probe gate must not depend on globalThis.process: user code can
+  // remove it before import, while Bun.version stays available.
+  const isBun = 'Bun' in globalThis
+  const isDeno = 'Deno' in globalThis
+  const script = `
+    globalThis.process = undefined;
+    const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
+    Error.stackTraceLimit = undefined;
+    if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);
+    const { assert } = await import(${JSON.stringify(errorModuleUrl)});
+    try {
+      assert(false, 'no-process test');
+    } catch (error) {
+      console.log(error instanceof Error ? error.message : String(error));
+    }
+  `
+  const args = isDeno
+    ? ['eval', script]
+    : isBun
+      ? ['-e', script]
+      : ['--input-type=module', '-e', script]
+  expect(
+    execFileSync(process.execPath, args, {
+      encoding: 'utf8',
+      timeout: 10_000,
+    }).trim()
+  ).toBe('no-process test')
 })
 
 test.each([
@@ -280,6 +363,24 @@ test.each([
     message: 'frozen undefined limit',
     name: 'frozen Error with undefined stackTraceLimit',
     setup: 'Error.stackTraceLimit = undefined; Object.freeze(Error);',
+  },
+  {
+    message: 'restored limit descriptor',
+    name: 'restored stackTraceLimit descriptor after undefined assignment',
+    setup:
+      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Error.stackTraceLimit = undefined; if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);",
+  },
+  {
+    message: 'restored deleted descriptor',
+    name: 'restored stackTraceLimit descriptor after deletion',
+    setup:
+      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Reflect.deleteProperty(Error, 'stackTraceLimit'); if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);",
+  },
+  {
+    message: 'throwing captureStackTrace getter',
+    name: 'Error.captureStackTrace getter that throws',
+    setup:
+      "Object.defineProperty(Error, 'captureStackTrace', { get() { throw new RangeError('getter throws') } });",
   },
 ])('assert - works in an isolated process with $name', ({ message, setup }) => {
   expect(runAssertInSubprocess(setup, message)).toBe(message)

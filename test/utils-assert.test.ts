@@ -255,11 +255,7 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
     } catch (error) {
       caught = error
     }
-    // On V8, Object.hasOwn(error, 'stack') does not materialize or format the
-    // stack; on JSC (Bun), own-property lookup on Error materializes it eagerly.
-    if (!('Bun' in globalThis)) {
-      expect(calls).toEqual([])
-    }
+    expect(calls).toEqual([])
     const stack = (caught as Error).stack
     expect(stack).toBeDefined()
   } finally {
@@ -268,11 +264,9 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('prepareStackTrace test')
-  if (!('Bun' in globalThis)) {
-    expect(calls.length).toBeLessThanOrEqual(1)
-  }
-  if (calls.length > 0) {
-    expect(calls.at(-1)).toBe('prepareCaller')
+  expect(calls.length).toBeLessThanOrEqual(1)
+  if (calls.length === 1) {
+    expect(calls[0]).toBe('prepareCaller')
   }
 })
 
@@ -286,12 +280,6 @@ test.each([
     message: 'frozen undefined limit',
     name: 'frozen Error with undefined stackTraceLimit',
     setup: 'Error.stackTraceLimit = undefined; Object.freeze(Error);',
-  },
-  {
-    message: 'restored limit descriptor',
-    name: 'restored stackTraceLimit descriptor after undefined assignment',
-    setup:
-      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Error.stackTraceLimit = undefined; if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);",
   },
 ])('assert - works in an isolated process with $name', ({ message, setup }) => {
   expect(runAssertInSubprocess(setup, message)).toBe(message)

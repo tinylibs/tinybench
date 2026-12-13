@@ -11,7 +11,6 @@ export const assert = (condition: boolean, message: string): void => {
       const limit = Error.stackTraceLimit
       if (
         typeof Error.captureStackTrace === 'function' &&
-        Object.hasOwn(error, 'stack') &&
         typeof limit === 'number' &&
         limit > 0
       ) {

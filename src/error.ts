@@ -6,16 +6,20 @@
  */
 export const assert = (condition: boolean, message: string): void => {
   if (!condition) {
-    const stackTraceLimit = Error.stackTraceLimit
+    const error = new Error(message)
     try {
-      Error.stackTraceLimit = 0
-      const error = new Error(message)
-      Error.stackTraceLimit = stackTraceLimit
-      stackTraceLimit !== 0 && Error.captureStackTrace(error, assert)
-      throw error
-    } finally {
-      Error.stackTraceLimit = stackTraceLimit
+      const limit = Error.stackTraceLimit
+      if (error.stack && typeof limit === 'number' && limit > 0) {
+        ;(
+          Error.captureStackTrace as
+            | ((target: object, constructorOpt?: unknown) => void)
+            | undefined
+        )?.(error, assert)
+      }
+    } catch {
+      // Best-effort stack trimming; preserve the original assertion error.
     }
+    throw error
   }
 }
 

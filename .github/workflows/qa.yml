@@ -146,7 +146,28 @@ jobs:
           RUNTIME: deno
 
       - name: Run unit tests
-        run: deno run test
+        shell: bash
+        run: |
+          set +e
+          deno run test 2>&1 | tee deno-test-output.log
+          code=${PIPESTATUS[0]}
+          # FORCE_COLOR=2 injects ANSI codes into the vitest summary; strip them
+          # so the checks below match. Failure-tolerant: if the strip fails the
+          # clean log stays empty, the checks do not match, and we never suppress.
+          sed "s/$(printf '\033')\[[0-9;]*m//g" deno-test-output.log > deno-test-clean.log 2>/dev/null
+          # Deno 2.9.7+ regresses node:child_process IPC teardown (deno#37040):
+          # after all tests pass, the process can exit non-zero with this
+          # uncaught error. Swallow only that exact case; never a real failure
+          # (no failed tests/files, and no unhandled "Errors" from vitest).
+          if [ "$code" -ne 0 ] \
+            && grep -q "IPC channel is already disconnected" deno-test-clean.log \
+            && grep -qE "Tests +[0-9]+ passed" deno-test-clean.log \
+            && ! grep -qE "[1-9][0-9]* failed" deno-test-clean.log \
+            && ! grep -qE "Errors +[0-9]+ errors?" deno-test-clean.log; then
+            echo "::warning title=Deno IPC teardown flake::Known Deno child_process IPC regression (2.9.7+, deno#37040): all tests passed but the process exited ${code} at teardown. Ignoring. Remove once deno#37080 ships."
+            exit 0
+          fi
+          exit "$code"
         env:
           FORCE_COLOR: 2
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { Bench, type Hook, type Task } from '../src'
+import { Bench, type Hook, type HookMode, type Task } from '../src'
 
 test('setup and teardown (sync)', () => {
   const calls: string[] = []
@@ -40,4 +40,92 @@ test('setup and teardown (sync)', () => {
   expect(teardownCalls[1]![1]).toBe('run') // eslint-disable-line @typescript-eslint/no-non-null-assertion
 
   expect(calls).toStrictEqual(['setup', 'teardown', 'setup', 'teardown'])
+})
+
+test('setup and teardown (sync) - async setup throws (warmup path)', () => {
+  const phases: (HookMode | undefined)[] = []
+  const bench = new Bench({
+    iterations: 32,
+    setup: (_task, mode) => {
+      phases.push(mode)
+      return Promise.resolve()
+    },
+    time: 100,
+  })
+  bench.add('foo', () => {
+    // noop
+  })
+
+  expect(() => {
+    bench.runSync()
+  }).toThrow('`setup` function must be sync when using `runSync()`')
+  expect(phases).toStrictEqual(['warmup'])
+})
+
+test('setup and teardown (sync) - async setup throws (run path)', () => {
+  const phases: (HookMode | undefined)[] = []
+  const bench = new Bench({
+    iterations: 32,
+    setup: (_task, mode) => {
+      phases.push(mode)
+      return Promise.resolve()
+    },
+    time: 100,
+    warmup: false,
+  })
+  bench.add('foo', () => {
+    // noop
+  })
+
+  expect(() => {
+    bench.runSync()
+  }).toThrow('`setup` function must be sync when using `runSync()`')
+  expect(phases).toStrictEqual(['run'])
+})
+
+test('setup and teardown (sync) - async teardown throws (warmup path)', () => {
+  const phases: (HookMode | undefined)[] = []
+  const bench = new Bench({
+    iterations: 32,
+    setup: () => {
+      // noop
+    },
+    teardown: (_task, mode) => {
+      phases.push(mode)
+      return Promise.resolve()
+    },
+    time: 100,
+  })
+  bench.add('foo', () => {
+    // noop
+  })
+
+  expect(() => {
+    bench.runSync()
+  }).toThrow('`teardown` function must be sync when using `runSync()`')
+  expect(phases).toStrictEqual(['warmup'])
+})
+
+test('setup and teardown (sync) - async teardown throws (run path)', () => {
+  const phases: (HookMode | undefined)[] = []
+  const bench = new Bench({
+    iterations: 32,
+    setup: () => {
+      // noop
+    },
+    teardown: (_task, mode) => {
+      phases.push(mode)
+      return Promise.resolve()
+    },
+    time: 100,
+    warmup: false,
+  })
+  bench.add('foo', () => {
+    // noop
+  })
+
+  expect(() => {
+    bench.runSync()
+  }).toThrow('`teardown` function must be sync when using `runSync()`')
+  expect(phases).toStrictEqual(['run'])
 })

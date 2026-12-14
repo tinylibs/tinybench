@@ -7,5 +7,5 @@ allowBuilds:
 
 overrides:
   tar@<8.0.0: ^8.0.0
-  nanoid@>=5.0.0 <5.1.11: ^5.1.11
+  nanoid@>=5.0.0 <5.1.11: ^6.0.0
   basic-ftp@<6.2.4: ^6.2.4

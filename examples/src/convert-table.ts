@@ -45,11 +45,15 @@ const bench = new Bench({ name: 'compact table benchmark', time: 100 })
 
 bench
   .add('faster task', () => {
-    console.log('I am faster')
+    let sum = 0
+    for (let i = 0; i < 1000; i++) {
+      sum += Math.sqrt(i)
+    }
+    // Returning the sum keeps the loop observable to the JIT
+    return sum
   })
   .add('slower task', async () => {
     await new Promise(resolve => setTimeout(resolve, 1)) // we wait 1ms :)
-    console.log('I am slower')
   })
 
 await bench.run()
@@ -59,9 +63,9 @@ console.table(bench.table(compactConverter))
 
 // Output:
 // compact table benchmark
-// ┌─────────┬───────────────┬───────────────────┬────────────────────┬─────────┐
-// │ (index) │ Task name     │ Latency avg (ns)  │ Latency med (ns)   │ Samples │
-// ├─────────┼───────────────┼───────────────────┼────────────────────┼─────────┤
-// │ 0       │ 'faster task' │ '1050.9 ± 0.57%'  │ '958.00 ± 208.00'  │ 95158   │
-// │ 1       │ 'slower task' │ '1156202 ± 3.19%' │ '1158875 ± 4750.0' │ 87      │
-// └─────────┴───────────────┴───────────────────┴────────────────────┴─────────┘
+// ┌─────────┬───────────────┬───────────────────┬───────────────────┬─────────┐
+// │ (index) │ Task name     │ Latency avg (ns)  │ Latency med (ns)  │ Samples │
+// ├─────────┼───────────────┼───────────────────┼───────────────────┼─────────┤
+// │ 0       │ 'faster task' │ '1595.6 ± 0.70%'  │ '1223.0 ± 4.00'   │ 62672   │
+// │ 1       │ 'slower task' │ '1160476 ± 5.03%' │ '1173064 ± 46939' │ 87      │
+// └─────────┴───────────────┴───────────────────┴───────────────────┴─────────┘

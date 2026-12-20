@@ -2,7 +2,7 @@
   "name": "examples",
   "version": "0.0.0",
   "type": "module",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "all": "run-s example:*",
     "example:convert-bencher": "tsx src/convert-bencher.ts",
@@ -18,6 +18,6 @@
   "devDependencies": {
     "@types/bun": "1.4.5",
     "npm-run-all2": "9.1.0",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   }
 }

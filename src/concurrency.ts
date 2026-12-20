@@ -1,6 +1,6 @@
 import type { TimestampProvider, TimestampValue } from './types'
 
-import { toError } from './error'
+import { assert, toError } from './error'
 import { performanceNowTimestampProvider } from './timestamp'
 
 interface WithConcurrencyOptions<R> {
@@ -53,6 +53,23 @@ export const withConcurrency = async <R>(
     time = 0,
     timestampProvider = performanceNowTimestampProvider,
   } = options
+
+  // A NaN limit would spawn no workers and silently return no
+  // results; an infinite limit with no iteration cap would try to
+  // spawn infinitely many. Fail loudly instead. A zero limit is
+  // allowed and simply runs nothing.
+  assert(
+    limit >= 0,
+    `withConcurrency: \`limit\` must not be negative or NaN, got ${limit}`
+  )
+  assert(
+    iterations >= 0,
+    `withConcurrency: \`iterations\` must not be negative or NaN, got ${iterations}`
+  )
+  assert(
+    iterations !== 0 || Number.isFinite(limit),
+    'withConcurrency: a finite `limit` is required when `iterations` is 0'
+  )
 
   const maxWorkers =
     iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))

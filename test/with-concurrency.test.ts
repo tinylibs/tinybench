@@ -423,3 +423,14 @@ test('time limit overrides remaining iterations', async () => {
   })
   expect(count).toBeLessThan(100)
 })
+
+test.each([
+  [{ iterations: 0, limit: Number.POSITIVE_INFINITY }, /finite `limit`/],
+  [{ iterations: 5, limit: Number.NaN }, /`limit` must not be negative or NaN/],
+  [{ iterations: 5, limit: -1 }, /`limit` must not be negative or NaN/],
+  [{ iterations: -1, limit: 2 }, /`iterations` must not be negative or NaN/],
+])('rejects invalid options %o', async (options, message) => {
+  await expect(
+    withConcurrency({ fn: async () => 1, ...options })
+  ).rejects.toThrow(message)
+})

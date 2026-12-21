@@ -59,15 +59,15 @@ export const withConcurrency = async <R>(
   // than can be allocated. Zero runs nothing; Infinity is allowed for
   // either option while the worker count stays finite (for example
   // the default Bench `threshold` with a finite iteration cap).
-  assert(
-    limit >= 0 && (limit === Number.POSITIVE_INFINITY || Number.isInteger(limit)),
-    'withConcurrency: `limit` (Bench `threshold`) must be a non-negative integer or Infinity'
-  )
-  assert(
-    iterations >= 0 &&
-      (iterations === Number.POSITIVE_INFINITY || Number.isInteger(iterations)),
-    'withConcurrency: `iterations` must be a non-negative integer or Infinity'
-  )
+  for (const [name, value] of [
+    ['`limit` (Bench `threshold`)', limit],
+    ['`iterations`', iterations],
+  ] as const) {
+    assert(
+      value >= 0 && (value === Infinity || Number.isInteger(value)),
+      `${name} must be a non-negative integer or Infinity`
+    )
+  }
 
   const maxWorkers =
     iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))
@@ -77,7 +77,7 @@ export const withConcurrency = async <R>(
   // count (iterations 0 or Infinity with an infinite limit).
   assert(
     maxWorkers < 2 ** 32,
-    'withConcurrency: worker count too large; reduce `limit` (Bench `threshold`) or `iterations`'
+    'worker count too large; reduce `limit` or `iterations`'
   )
 
   const errors: Error[] = []

@@ -685,6 +685,11 @@ export class Task extends EventTarget {
     latencySamples: number[] | undefined
     overriddenIndices: Set<number> | undefined
   }): void {
+    // A suppressed abort listener can leave #aborted false even though
+    // a signal aborted during the run; reconcile before publishing.
+    if (this.#signal?.aborted || this.#bench.signal?.aborted) {
+      this.#aborted = true
+    }
     if (isValidSamples(latencySamples)) {
       this.#runs = latencySamples.length
 

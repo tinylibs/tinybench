@@ -477,3 +477,38 @@ test('uses the public iterations name in diagnostics', async () => {
     })
   ).rejects.toThrow(/`warmupIterations`.*non-negative safe integer/)
 })
+
+test.each([0, 1])(
+  'resolves empty when the timestamp fn getter aborts (time=%i)',
+  async time => {
+    const controller = new AbortController()
+    // Suppress any later abort listener, as in the reported repro.
+    controller.signal.addEventListener('abort', event => {
+      event.stopImmediatePropagation()
+    })
+    let calls = 0
+    const results = await withConcurrency({
+      fn: async () => {
+        calls++
+        await Promise.resolve()
+        return 1
+      },
+      iterations: 1,
+      limit: 1,
+      signal: controller.signal,
+      time,
+      timestampProvider: {
+        ...performanceNowTimestampProvider,
+        get fn () {
+          controller.abort()
+          return () => {
+            throw new Error('clock called after abort')
+          }
+        },
+      },
+    })
+
+    expect(results).toEqual([])
+    expect(calls).toBe(0)
+  }
+)

@@ -209,3 +209,30 @@ test('setup-time abort with suppressed listener stays aborted', async () => {
   await bench.run()
   expect(bench.getTask('task')?.result.state).toBe('aborted')
 })
+
+test('setup-time task-level abort with suppressed listener stays aborted', async () => {
+  const controller = new AbortController()
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    setup: () => {
+      controller.abort()
+    },
+    threshold: 0,
+    throws: true,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add(
+    'task',
+    async () => {
+      await asyncSleep(1)
+    },
+    { signal: controller.signal }
+  )
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})

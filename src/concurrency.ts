@@ -70,6 +70,11 @@ export const withConcurrency = async <R>(
   const onAbort = () => (isRunning = false)
   const signals = Array.isArray(signal) ? signal : signal ? [signal] : []
 
+  // Read `fn` before the aborted check: a provider getter can abort a
+  // signal (with our listener not yet registered, or suppressed), and
+  // that cancellation must win over option validation below.
+  const timestampFn = timestampProvider.fn
+
   // An already-aborted signal resolves empty, even for invalid options.
   if (signals.some(signal => signal.aborted)) return []
 
@@ -110,8 +115,6 @@ export const withConcurrency = async <R>(
   const hasTimeLimit = Number.isFinite(time) && time > 0
   const hasIterationsLimit = iterations > 0
   let targetTime: TimestampValue = 0
-
-  const timestampFn = timestampProvider.fn
 
   // Reduce checks based on provided limits to avoid tainting the benchmark results
   const doNext: () => boolean = hasIterationsLimit

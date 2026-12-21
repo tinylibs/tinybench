@@ -298,8 +298,9 @@ export interface BenchOptions {
    * Warmup iteration limit. {@link Task.warmup} uses the mode-dependent
    * semantics of {@link iterations}; {@link Task.warmupSync} always treats
    * this as a minimum.
-   * With `concurrency: 'task'` it must be a non-negative safe integer or
-   * `Infinity`.
+   * In async {@link Task.warmup} with `concurrency: 'task'` it must be a
+   * non-negative safe integer or `Infinity`; {@link Task.warmupSync} does
+   * not apply this validation.
    * @default 16
    */
   warmupIterations?: number

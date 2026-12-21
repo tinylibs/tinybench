@@ -183,3 +183,29 @@ test('already-aborted bench stays aborted despite invalid options', async () => 
   await bench.run()
   expect(bench.getTask('task')?.result.state).toBe('aborted')
 })
+
+test('setup-time abort with suppressed listener stays aborted', async () => {
+  const controller = new AbortController()
+  // Registered before the task's own abort listener, so this
+  // suppresses it and the aborted flag would otherwise stay false.
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    setup: () => {
+      controller.abort()
+    },
+    signal: controller.signal,
+    threshold: 0,
+    throws: true,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})

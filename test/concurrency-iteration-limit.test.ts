@@ -124,3 +124,62 @@ test('iteration limit with very fast tasks', async () => {
   expect(callTimestamps.length).toBe(20)
   expect(task.runs).toBe(20)
 })
+
+test.each([-1, 0, 0.5, Number.NaN])(
+  'rejects invalid threshold %s before normalization',
+  async threshold => {
+    const bench = new Bench({
+      concurrency: 'task',
+      iterations: 1,
+      threshold,
+      time: 10000,
+      warmup: false,
+    })
+    bench.add('task', async () => {
+      await asyncSleep(1)
+    })
+    await bench.run()
+    const task = bench.getTask('task')
+    expect(task?.result.state).toBe('errored')
+    if (task?.result.state !== 'errored') return
+    expect(task.result.error.message).toMatch(
+      /`threshold` must be a positive safe integer or Infinity/
+    )
+  }
+)
+
+test('names warmupIterations in warmup diagnostics', async () => {
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    threshold: 2,
+    time: 10000,
+    warmupIterations: Number.NaN,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  const task = bench.getTask('task')
+  expect(task?.result.state).toBe('errored')
+  if (task?.result.state !== 'errored') return
+  expect(task.result.error.message).toMatch(/`warmupIterations`/)
+})
+
+test('already-aborted bench stays aborted despite invalid options', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 0,
+    signal: controller.signal,
+    threshold: 2 ** 32,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})

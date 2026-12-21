@@ -432,14 +432,48 @@ test.each([
   ],
   [{ iterations: 2 ** 32, limit: 2 ** 32 }, /worker count/],
   [{ iterations: 0, limit: 2 ** 32 }, /worker count/],
-  [{ iterations: 5, limit: Number.NaN }, /`limit`.*non-negative integer/],
-  [{ iterations: 5, limit: -1 }, /`limit`.*non-negative integer/],
-  [{ iterations: 5, limit: 0.5 }, /`limit`.*non-negative integer/],
-  [{ iterations: Number.NaN, limit: 2 }, /`iterations`.*non-negative integer/],
-  [{ iterations: -1, limit: 2 }, /`iterations`.*non-negative integer/],
-  [{ iterations: 1.5, limit: 2 }, /`iterations`.*non-negative integer/],
+  [{ iterations: 5, limit: Number.NaN }, /`limit`.*non-negative safe integer/],
+  [{ iterations: 5, limit: -1 }, /`limit`.*non-negative safe integer/],
+  [{ iterations: 5, limit: 0.5 }, /`limit`.*non-negative safe integer/],
+  [{ iterations: Number.NaN, limit: 2 }, /`iterations`.*non-negative safe integer/],
+  [{ iterations: -1, limit: 2 }, /`iterations`.*non-negative safe integer/],
+  [{ iterations: 1.5, limit: 2 }, /`iterations`.*non-negative safe integer/],
 ])('rejects invalid options %o', async (options, message) => {
   await expect(
     withConcurrency({ fn: () => Promise.resolve(1), ...options })
   ).rejects.toThrow(message)
+})
+
+test('rejects iterations above the safe integer range', async () => {
+  await expect(
+    withConcurrency({
+      fn: () => Promise.resolve(1),
+      iterations: 2 ** 53 + 2,
+      limit: 1,
+    })
+  ).rejects.toThrow(/`iterations`.*non-negative safe integer/)
+})
+
+test('already-aborted signal resolves empty despite invalid options', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  await expect(
+    withConcurrency({
+      fn: () => Promise.resolve(1),
+      iterations: 0,
+      limit: 2 ** 32,
+      signal: controller.signal,
+    })
+  ).resolves.toEqual([])
+})
+
+test('uses the public iterations name in diagnostics', async () => {
+  await expect(
+    withConcurrency({
+      fn: () => Promise.resolve(1),
+      iterations: Number.NaN,
+      iterationsName: '`warmupIterations`',
+      limit: 2,
+    })
+  ).rejects.toThrow(/`warmupIterations`.*non-negative safe integer/)
 })

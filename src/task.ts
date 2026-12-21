@@ -424,10 +424,23 @@ export class Task extends EventTarget {
 
       try {
         if (!sequential) {
+          const { threshold } = this.#bench
+          // Validate the public option before use, without
+          // normalizing it; an already-aborted task stays aborted.
+          if (!this.#aborted) {
+            assert(
+              threshold === Infinity ||
+                (Number.isSafeInteger(threshold) && threshold > 0),
+              '`threshold` must be a positive safe integer or Infinity'
+            )
+          }
           await withConcurrency({
             fn: benchmarkTask,
             iterations,
-            limit: Math.max(1, Math.floor(this.#bench.threshold)),
+            iterationsName:
+              mode === 'warmup' ? '`warmupIterations`' : '`iterations`',
+            limit: threshold,
+            limitName: '`threshold`',
             signal: [this.#signal, this.#bench.signal].filter(
               signal => signal != null
             ),

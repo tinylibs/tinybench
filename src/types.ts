@@ -167,6 +167,8 @@ export interface BenchOptions {
    * iterations; scheduling stops when either positive iteration or time limit
    * is reached. Zero disables this limit in that mode and requires a finite
    * `threshold` (for example, `threshold: 10`), not the default `Infinity`.
+   * With `concurrency: 'task'` it must be a non-negative safe integer or
+   * `Infinity`.
    * @default 64
    */
   iterations?: number
@@ -260,6 +262,7 @@ export interface BenchOptions {
    * `concurrency: 'task'`; does not limit concurrent benchmark tasks.
    * A finite value is required for a task-concurrent cycle with a zero
    * iteration limit (`iterations` for run or `warmupIterations` for warmup).
+   * Must be a positive safe integer or `Infinity`.
    * @default Number.POSITIVE_INFINITY
    */
   threshold?: number
@@ -295,6 +298,8 @@ export interface BenchOptions {
    * Warmup iteration limit. {@link Task.warmup} uses the mode-dependent
    * semantics of {@link iterations}; {@link Task.warmupSync} always treats
    * this as a minimum.
+   * With `concurrency: 'task'` it must be a non-negative safe integer or
+   * `Infinity`.
    * @default 16
    */
   warmupIterations?: number

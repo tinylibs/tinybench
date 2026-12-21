@@ -425,12 +425,21 @@ test('time limit overrides remaining iterations', async () => {
 })
 
 test.each([
-  [{ iterations: 0, limit: Number.POSITIVE_INFINITY }, /finite `limit`/],
-  [{ iterations: 5, limit: Number.NaN }, /`limit` must not be negative or NaN/],
-  [{ iterations: 5, limit: -1 }, /`limit` must not be negative or NaN/],
-  [{ iterations: -1, limit: 2 }, /`iterations` must not be negative or NaN/],
+  [{ iterations: 0, limit: Number.POSITIVE_INFINITY }, /worker count/],
+  [
+    { iterations: Number.POSITIVE_INFINITY, limit: Number.POSITIVE_INFINITY },
+    /worker count/,
+  ],
+  [{ iterations: 2 ** 32, limit: 2 ** 32 }, /worker count/],
+  [{ iterations: 0, limit: 2 ** 32 }, /worker count/],
+  [{ iterations: 5, limit: Number.NaN }, /`limit`.*non-negative integer/],
+  [{ iterations: 5, limit: -1 }, /`limit`.*non-negative integer/],
+  [{ iterations: 5, limit: 0.5 }, /`limit`.*non-negative integer/],
+  [{ iterations: Number.NaN, limit: 2 }, /`iterations`.*non-negative integer/],
+  [{ iterations: -1, limit: 2 }, /`iterations`.*non-negative integer/],
+  [{ iterations: 1.5, limit: 2 }, /`iterations`.*non-negative integer/],
 ])('rejects invalid options %o', async (options, message) => {
   await expect(
-    withConcurrency({ fn: async () => 1, ...options })
+    withConcurrency({ fn: () => Promise.resolve(1), ...options })
   ).rejects.toThrow(message)
 })

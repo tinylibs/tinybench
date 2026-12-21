@@ -54,25 +54,31 @@ export const withConcurrency = async <R>(
     timestampProvider = performanceNowTimestampProvider,
   } = options
 
-  // A NaN limit would spawn no workers and silently return no
-  // results; an infinite limit with no iteration cap would try to
-  // spawn infinitely many. Fail loudly instead. A zero limit is
-  // allowed and simply runs nothing.
+  // Reject values that would silently run nothing, run a different
+  // number of iterations than requested, or spawn more workers
+  // than can be allocated. Zero runs nothing; Infinity is allowed for
+  // either option while the worker count stays finite (for example
+  // the default Bench `threshold` with a finite iteration cap).
   assert(
-    limit >= 0,
-    `withConcurrency: \`limit\` must not be negative or NaN, got ${limit}`
+    limit >= 0 && (limit === Number.POSITIVE_INFINITY || Number.isInteger(limit)),
+    'withConcurrency: `limit` (Bench `threshold`) must be a non-negative integer or Infinity'
   )
   assert(
-    iterations >= 0,
-    `withConcurrency: \`iterations\` must not be negative or NaN, got ${iterations}`
-  )
-  assert(
-    iterations !== 0 || Number.isFinite(limit),
-    'withConcurrency: a finite `limit` is required when `iterations` is 0'
+    iterations >= 0 &&
+      (iterations === Number.POSITIVE_INFINITY || Number.isInteger(iterations)),
+    'withConcurrency: `iterations` must be a non-negative integer or Infinity'
   )
 
   const maxWorkers =
     iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))
+
+  // Array.from throws a RangeError for lengths of 2 ** 32 or more;
+  // fail clearly instead. This also rejects an infinite worker
+  // count (iterations 0 or Infinity with an infinite limit).
+  assert(
+    maxWorkers < 2 ** 32,
+    'withConcurrency: worker count too large; reduce `limit` (Bench `threshold`) or `iterations`'
+  )
 
   const errors: Error[] = []
   const results: R[] = []

@@ -124,3 +124,163 @@ test('iteration limit with very fast tasks', async () => {
   expect(callTimestamps.length).toBe(20)
   expect(task.runs).toBe(20)
 })
+
+test.each([-1, 0, 0.5, Number.NaN])(
+  'rejects invalid threshold %s before normalization',
+  async threshold => {
+    const bench = new Bench({
+      concurrency: 'task',
+      iterations: 1,
+      threshold,
+      time: 10000,
+      warmup: false,
+    })
+    bench.add('task', async () => {
+      await asyncSleep(1)
+    })
+    await bench.run()
+    const task = bench.getTask('task')
+    expect(task?.result.state).toBe('errored')
+    if (task?.result.state !== 'errored') return
+    expect(task.result.error.message).toMatch(
+      /`threshold` must be a positive safe integer or Infinity/
+    )
+  }
+)
+
+test('names warmupIterations in warmup diagnostics', async () => {
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    threshold: 2,
+    time: 10000,
+    warmupIterations: Number.NaN,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  const task = bench.getTask('task')
+  expect(task?.result.state).toBe('errored')
+  if (task?.result.state !== 'errored') return
+  expect(task.result.error.message).toMatch(/`warmupIterations`/)
+})
+
+test('already-aborted bench stays aborted despite invalid options', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 0,
+    signal: controller.signal,
+    threshold: 2 ** 32,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})
+
+test('setup-time abort with suppressed listener stays aborted', async () => {
+  const controller = new AbortController()
+  // Registered before the task's own abort listener, so this
+  // suppresses it and the aborted flag would otherwise stay false.
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    setup: () => {
+      controller.abort()
+    },
+    signal: controller.signal,
+    threshold: 0,
+    throws: true,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add('task', async () => {
+    await asyncSleep(1)
+  })
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})
+
+test('setup-time task-level abort with suppressed listener stays aborted', async () => {
+  const controller = new AbortController()
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 1,
+    setup: () => {
+      controller.abort()
+    },
+    threshold: 0,
+    throws: true,
+    time: 10000,
+    warmup: false,
+  })
+  bench.add(
+    'task',
+    async () => {
+      await asyncSleep(1)
+    },
+    { signal: controller.signal }
+  )
+  await bench.run()
+  expect(bench.getTask('task')?.result.state).toBe('aborted')
+})
+
+test.each(['run', 'warmup'] as const)(
+  'timestamp getter cancellation wins over threshold validation during %s',
+  async mode => {
+    const controller = new AbortController()
+    let armed = false
+    let calls = 0
+    const bench = new Bench({
+      concurrency: 'task',
+      iterations: 1,
+      setup: () => {
+        armed = true
+      },
+      signal: controller.signal,
+      threshold: 0,
+      throws: true,
+      time: 0,
+      timestampProvider: {
+        get fn () {
+          if (armed) controller.abort()
+          return () => 0
+        },
+        fromMs: value => value,
+        name: 'custom',
+        toMs: Number,
+      },
+      warmup: false,
+      warmupIterations: 1,
+      warmupTime: 0,
+    })
+    bench.add(
+      'task',
+      () => {
+        calls++
+      },
+      { async: false }
+    )
+    const task = bench.getTask('task')
+    if (!task) return expect.unreachable()
+
+    if (mode === 'run') await bench.run()
+    else await task.warmup()
+
+    expect(controller.signal.aborted).toBe(true)
+    expect(task.result.state).toBe('aborted')
+    expect(calls).toBe(0)
+  }
+)

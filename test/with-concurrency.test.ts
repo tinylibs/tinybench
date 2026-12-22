@@ -463,6 +463,12 @@ test('already-aborted signal resolves empty despite invalid options', async () =
       iterations: 0,
       limit: 2 ** 32,
       signal: controller.signal,
+      timestampProvider: {
+        ...performanceNowTimestampProvider,
+        get fn (): never {
+          throw new Error('timestamp provider read after abort')
+        },
+      },
     })
   ).resolves.toEqual([])
 })

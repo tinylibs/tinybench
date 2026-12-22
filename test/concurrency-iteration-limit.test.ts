@@ -236,3 +236,51 @@ test('setup-time task-level abort with suppressed listener stays aborted', async
   await bench.run()
   expect(bench.getTask('task')?.result.state).toBe('aborted')
 })
+
+test.each(['run', 'warmup'] as const)(
+  'timestamp getter cancellation wins over threshold validation during %s',
+  async mode => {
+    const controller = new AbortController()
+    let armed = false
+    let calls = 0
+    const bench = new Bench({
+      concurrency: 'task',
+      iterations: 1,
+      setup: () => {
+        armed = true
+      },
+      signal: controller.signal,
+      threshold: 0,
+      throws: true,
+      time: 0,
+      timestampProvider: {
+        get fn () {
+          if (armed) controller.abort()
+          return () => 0
+        },
+        fromMs: value => value,
+        name: 'custom',
+        toMs: Number,
+      },
+      warmup: false,
+      warmupIterations: 1,
+      warmupTime: 0,
+    })
+    bench.add(
+      'task',
+      () => {
+        calls++
+      },
+      { async: false }
+    )
+    const task = bench.getTask('task')
+    if (!task) return expect.unreachable()
+
+    if (mode === 'run') await bench.run()
+    else await task.warmup()
+
+    expect(controller.signal.aborted).toBe(true)
+    expect(task.result.state).toBe('aborted')
+    expect(calls).toBe(0)
+  }
+)

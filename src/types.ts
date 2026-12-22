@@ -168,7 +168,7 @@ export interface BenchOptions {
    * is reached. Zero disables this limit in that mode and requires a finite
    * `threshold` (for example, `threshold: 10`), not the default `Infinity`.
    * With `concurrency: 'task'` it must be a non-negative safe integer or
-   * `Infinity`.
+   * `Infinity`. An infinite iteration limit requires a finite `threshold`.
    * @default 64
    */
   iterations?: number
@@ -260,9 +260,9 @@ export interface BenchOptions {
   /**
    * Maximum concurrent iterations within a task. Only applies with
    * `concurrency: 'task'`; does not limit concurrent benchmark tasks.
-   * A finite value is required for a task-concurrent cycle with a zero
-   * iteration limit (`iterations` for run or `warmupIterations` for warmup).
-   * Must be a positive safe integer or `Infinity`.
+   * Must be a positive safe integer or `Infinity`. An infinite threshold
+   * requires a finite, positive iteration cap (`iterations` for run or
+   * `warmupIterations` for warmup).
    * @default Number.POSITIVE_INFINITY
    */
   threshold?: number
@@ -299,8 +299,8 @@ export interface BenchOptions {
    * semantics of {@link iterations}; {@link Task.warmupSync} always treats
    * this as a minimum.
    * In async {@link Task.warmup} with `concurrency: 'task'` it must be a
-   * non-negative safe integer or `Infinity`; {@link Task.warmupSync} does
-   * not apply this validation.
+   * non-negative safe integer or `Infinity`. An infinite value requires a
+   * finite `threshold`. {@link Task.warmupSync} does not apply this validation.
    * @default 16
    */
   warmupIterations?: number

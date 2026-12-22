@@ -424,37 +424,27 @@ export class Task extends EventTarget {
 
       try {
         if (!sequential) {
-          const { threshold } = this.#bench
-          // An earlier abort listener may have suppressed ours via
-          // stopImmediatePropagation(), leaving #aborted false even
-          // though a signal aborted (for example during setup).
-          // Check the signals themselves so cancellation is marked
-          // aborted instead of surfacing as a validation error.
-          if (this.#signal?.aborted || this.#bench.signal?.aborted) {
-            this.#onAbort()
-          }
-          // Validate the public option before use, without
-          // normalizing it; an already-aborted task stays aborted.
-          if (!this.#aborted) {
-            assert(
-              threshold === Infinity ||
-                (Number.isSafeInteger(threshold) && threshold > 0),
-              '`threshold` must be a positive safe integer or Infinity'
-            )
-          }
           await withConcurrency({
             fn: benchmarkTask,
             iterations,
             iterationsName:
               mode === 'warmup' ? '`warmupIterations`' : '`iterations`',
-            limit: threshold,
+            limit: this.#bench.threshold,
             limitName: '`threshold`',
+            minimumLimit: 1,
             signal: [this.#signal, this.#bench.signal].filter(
               signal => signal != null
             ),
             time,
             timestampProvider: this.#timestampProvider,
           })
+          // A signal listener may have suppressed our abort listener.
+          if (
+            !this.#aborted &&
+            (this.#signal?.aborted || this.#bench.signal?.aborted)
+          ) {
+            this.#onAbort()
+          }
           this.#runs = samples.length
         } else {
           while (

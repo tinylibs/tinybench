@@ -28,6 +28,10 @@ interface WithConcurrencyOptions<R> {
    */
   limitName?: string
   /**
+   * The smallest finite limit accepted by this caller.
+   */
+  minimumLimit?: 0 | 1
+  /**
    * An AbortSignal or a list of signals; aborting any of them cancels the
    * execution.
    */
@@ -61,6 +65,7 @@ export const withConcurrency = async <R>(
     iterationsName = '`iterations`',
     limit,
     limitName = '`limit`',
+    minimumLimit = 0,
     signal,
     time = 0,
     timestampProvider = performanceNowTimestampProvider,
@@ -70,13 +75,11 @@ export const withConcurrency = async <R>(
   const onAbort = () => (isRunning = false)
   const signals = Array.isArray(signal) ? signal : signal ? [signal] : []
 
-  // Read `fn` before the aborted check: a provider getter can abort a
-  // signal (with our listener not yet registered, or suppressed), and
-  // that cancellation must win over option validation below.
+  // Skip provider access on cancellation, and recheck in case the getter aborts.
+  const isAborted = () => signals.some(signal => signal.aborted)
+  if (isAborted()) return []
   const timestampFn = timestampProvider.fn
-
-  // An already-aborted signal resolves empty, even for invalid options.
-  if (signals.some(signal => signal.aborted)) return []
+  if (isAborted()) return []
 
   // Reject values that would silently run a different number of
   // iterations than requested or stall the counter (finite values
@@ -84,14 +87,14 @@ export const withConcurrency = async <R>(
   // iteration cap; only zero `limit` is a no-op. Infinity is allowed
   // for either option while the worker count stays finite (for
   // example the default Bench `threshold` with a finite cap).
-  for (const [name, value] of [
-    [limitName, limit],
-    [iterationsName, iterations],
+  for (const [name, value, minimum] of [
+    [limitName, limit, minimumLimit],
+    [iterationsName, iterations, 0],
   ] as const) {
     assert(
       value === Infinity ||
-        (Number.isSafeInteger(value) && value >= 0),
-      `${name} must be a non-negative safe integer or Infinity`
+        (Number.isSafeInteger(value) && value >= minimum),
+      `${name} must be a ${minimum === 0 ? 'non-negative' : 'positive'} safe integer or Infinity`
     )
   }
 

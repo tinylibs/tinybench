@@ -1,6 +1,6 @@
 {
   "name": "tinybench",
-  "version": "6.2.5",
+  "version": "6.2.6",
   "description": "🔎 A simple, tiny and lightweight benchmarking library!",
   "type": "module",
   "packageManager": "pnpm@12.30.1",

@@ -1,6 +1,6 @@
 import type { TimestampProvider, TimestampValue } from './types'
 
-import { toError } from './error'
+import { assert, toError } from './error'
 import { performanceNowTimestampProvider } from './timestamp'
 
 interface WithConcurrencyOptions<R> {
@@ -14,9 +14,23 @@ interface WithConcurrencyOptions<R> {
    */
   iterations: number
   /**
-   * The maximum number of concurrent executions.
+   * Public option name for `iterations` in diagnostics (for example
+   * `warmupIterations` during warmup).
+   */
+  iterationsName?: string
+  /**
+   * The maximum number of concurrent executions. Zero spawns no workers.
    */
   limit: number
+  /**
+   * Public option name for `limit` in diagnostics (for example
+   * `threshold`).
+   */
+  limitName?: string
+  /**
+   * The smallest finite limit accepted by this caller.
+   */
+  minimumLimit?: 0 | 1
   /**
    * An AbortSignal or a list of signals; aborting any of them cancels the
    * execution.
@@ -48,26 +62,62 @@ export const withConcurrency = async <R>(
   const {
     fn,
     iterations,
+    iterationsName = '`iterations`',
     limit,
+    limitName = '`limit`',
+    minimumLimit = 0,
     signal,
     time = 0,
     timestampProvider = performanceNowTimestampProvider,
   } = options
 
+  let isRunning = true
+  const onAbort = () => (isRunning = false)
+  const signals = Array.isArray(signal) ? signal : signal ? [signal] : []
+
+  // Skip provider access on cancellation, and recheck in case the getter aborts.
+  const isAborted = () => signals.some(signal => signal.aborted)
+  if (isAborted()) return []
+  const timestampFn = timestampProvider.fn
+  if (isAborted()) return []
+
+  // Reject values that would silently run a different number of
+  // iterations than requested or stall the counter (finite values
+  // above Number.MAX_SAFE_INTEGER). Zero `iterations` disables the
+  // iteration cap; only zero `limit` is a no-op. Infinity is allowed
+  // for either option while the worker count stays finite (for
+  // example the default Bench `threshold` with a finite cap).
+  for (const [name, value, minimum] of [
+    [limitName, limit, minimumLimit],
+    [iterationsName, iterations, 0],
+  ] as const) {
+    assert(
+      value === Infinity ||
+        (Number.isSafeInteger(value) && value >= minimum),
+      `${name} must be a ${minimum === 0 ? 'non-negative' : 'positive'} safe integer or Infinity`
+    )
+  }
+
   const maxWorkers =
     iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))
+
+  // Array.from throws a RangeError for lengths of 2 ** 32 or more;
+  // fail clearly instead. This is only that allocation guard, not a
+  // practical memory bound. It also rejects an infinite worker count
+  // (iterations 0 or Infinity with an infinite limit).
+  assert(
+    maxWorkers < 2 ** 32,
+    `worker count too large; reduce ${limitName} or ${iterationsName}`
+  )
 
   const errors: Error[] = []
   const results: R[] = []
 
-  let isRunning = true
   let nextIndex = 0
 
   const hasTimeLimit = Number.isFinite(time) && time > 0
   const hasIterationsLimit = iterations > 0
   let targetTime: TimestampValue = 0
-
-  const timestampFn = timestampProvider.fn
 
   // Reduce checks based on provided limits to avoid tainting the benchmark results
   const doNext: () => boolean = hasIterationsLimit
@@ -88,10 +138,6 @@ export const withConcurrency = async <R>(
     errors.push(toError(e))
   }
 
-  const onAbort = () => (isRunning = false)
-  const signals = Array.isArray(signal) ? signal : signal ? [signal] : []
-
-  if (signals.some(signal => signal.aborted)) return []
   for (const signal of signals) {
     signal.addEventListener('abort', onAbort)
   }

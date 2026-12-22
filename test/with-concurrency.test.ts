@@ -447,7 +447,7 @@ test.each([
 test('rejects iterations above the safe integer range', async () => {
   await expect(
     withConcurrency({
-      fn: () => Promise.resolve(1),
+      fn: () => Promise.reject(new Error('worker started before validation')),
       iterations: 2 ** 53 + 2,
       limit: 1,
     })

@@ -262,7 +262,8 @@ export interface BenchOptions {
    * `concurrency: 'task'`; does not limit concurrent benchmark tasks.
    * Must be a positive safe integer or `Infinity`. An infinite threshold
    * requires a finite, positive iteration cap (`iterations` for run or
-   * `warmupIterations` for warmup).
+   * `warmupIterations` for warmup). Each cycle must resolve to fewer than
+   * `2 ** 32` workers after applying the iteration cap.
    * @default Number.POSITIVE_INFINITY
    */
   threshold?: number

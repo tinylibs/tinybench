@@ -423,3 +423,98 @@ test('time limit overrides remaining iterations', async () => {
   })
   expect(count).toBeLessThan(100)
 })
+
+test.each([
+  [{ iterations: 0, limit: Number.POSITIVE_INFINITY }, /worker count/],
+  [
+    { iterations: Number.POSITIVE_INFINITY, limit: Number.POSITIVE_INFINITY },
+    /worker count/,
+  ],
+  [{ iterations: 2 ** 32, limit: 2 ** 32 }, /worker count/],
+  [{ iterations: 0, limit: 2 ** 32 }, /worker count/],
+  [{ iterations: 5, limit: Number.NaN }, /`limit`.*non-negative safe integer/],
+  [{ iterations: 5, limit: -1 }, /`limit`.*non-negative safe integer/],
+  [{ iterations: 5, limit: 0.5 }, /`limit`.*non-negative safe integer/],
+  [{ iterations: Number.NaN, limit: 2 }, /`iterations`.*non-negative safe integer/],
+  [{ iterations: -1, limit: 2 }, /`iterations`.*non-negative safe integer/],
+  [{ iterations: 1.5, limit: 2 }, /`iterations`.*non-negative safe integer/],
+])('rejects invalid options %o', async (options, message) => {
+  await expect(
+    withConcurrency({ fn: () => Promise.resolve(1), ...options })
+  ).rejects.toThrow(message)
+})
+
+test('rejects iterations above the safe integer range', async () => {
+  await expect(
+    withConcurrency({
+      fn: () => Promise.reject(new Error('worker started before validation')),
+      iterations: 2 ** 53 + 2,
+      limit: 1,
+    })
+  ).rejects.toThrow(/`iterations`.*non-negative safe integer/)
+})
+
+test('already-aborted signal resolves empty despite invalid options', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  await expect(
+    withConcurrency({
+      fn: () => Promise.resolve(1),
+      iterations: 0,
+      limit: 2 ** 32,
+      signal: controller.signal,
+      timestampProvider: {
+        ...performanceNowTimestampProvider,
+        get fn (): never {
+          throw new Error('timestamp provider read after abort')
+        },
+      },
+    })
+  ).resolves.toEqual([])
+})
+
+test('uses the public iterations name in diagnostics', async () => {
+  await expect(
+    withConcurrency({
+      fn: () => Promise.resolve(1),
+      iterations: Number.NaN,
+      iterationsName: '`warmupIterations`',
+      limit: 2,
+    })
+  ).rejects.toThrow(/`warmupIterations`.*non-negative safe integer/)
+})
+
+test.each([0, 1])(
+  'resolves empty when the timestamp fn getter aborts (time=%i)',
+  async time => {
+    const controller = new AbortController()
+    // Suppress any later abort listener, as in the reported repro.
+    controller.signal.addEventListener('abort', event => {
+      event.stopImmediatePropagation()
+    })
+    let calls = 0
+    const results = await withConcurrency({
+      fn: async () => {
+        calls++
+        await Promise.resolve()
+        return 1
+      },
+      iterations: 1,
+      limit: 1,
+      signal: controller.signal,
+      time,
+      timestampProvider: {
+        ...performanceNowTimestampProvider,
+        get fn () {
+          controller.abort()
+          return () => {
+            throw new Error('clock called after abort')
+          }
+        },
+      },
+    })
+
+    expect(results).toEqual([])
+    expect(calls).toBe(0)
+  }
+)

@@ -427,13 +427,24 @@ export class Task extends EventTarget {
           await withConcurrency({
             fn: benchmarkTask,
             iterations,
-            limit: Math.max(1, Math.floor(this.#bench.threshold)),
+            iterationsName:
+              mode === 'warmup' ? '`warmupIterations`' : '`iterations`',
+            limit: this.#bench.threshold,
+            limitName: '`threshold`',
+            minimumLimit: 1,
             signal: [this.#signal, this.#bench.signal].filter(
               signal => signal != null
             ),
             time,
             timestampProvider: this.#timestampProvider,
           })
+          // A signal listener may have suppressed our abort listener.
+          if (
+            !this.#aborted &&
+            (this.#signal?.aborted || this.#bench.signal?.aborted)
+          ) {
+            this.#onAbort()
+          }
           this.#runs = samples.length
         } else {
           while (
@@ -664,6 +675,11 @@ export class Task extends EventTarget {
     latencySamples: number[] | undefined
     overriddenIndices: Set<number> | undefined
   }): void {
+    // A suppressed abort listener can leave #aborted false even though
+    // a signal aborted during the run; reconcile before publishing.
+    if (this.#signal?.aborted || this.#bench.signal?.aborted) {
+      this.#aborted = true
+    }
     if (isValidSamples(latencySamples)) {
       this.#runs = latencySamples.length
 

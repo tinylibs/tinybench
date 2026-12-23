@@ -143,14 +143,13 @@ export const withConcurrency = async <R>(
   }
 
   const worker = async () => {
-    while (doNext()) {
-      try {
+    try {
+      while (doNext()) {
         pushResult(await fn())
-      } catch (err) {
-        isRunning = false
-        pushError(err)
-        break
       }
+    } catch (err) {
+      isRunning = false
+      pushError(err)
     }
   }
 

@@ -447,15 +447,15 @@ export class Task extends EventTarget {
           }
           this.#runs = samples.length
         } else {
+          // A run must collect at least one sample: with both budgets
+          // at zero (or NaN/negative) no iteration would run and the
+          // result would stay `started` after `complete`. A zero-budget
+          // warmup remains a no-op.
+          const minimumIterations =
+            mode === 'run' && !(iterations >= 1) ? 1 : iterations
           while (
-            // A run must collect at least one sample: with both budgets
-            // at zero (or NaN/negative) no iteration would run and the
-            // result would stay `started` after `complete`. A zero-budget
-            // warmup remains a no-op.
             // eslint-disable-next-line no-unmodified-loop-condition
-            ((mode === 'run' && samples.length === 0) ||
-              totalTime < time ||
-              samples.length < iterations) &&
+            (totalTime < time || samples.length < minimumIterations) &&
             !this.#aborted
           ) {
             await benchmarkTask()
@@ -523,14 +523,15 @@ export class Task extends EventTarget {
         }
       }
 
+      // See #benchmark: a run collects at least one sample even
+      // with both budgets at zero; warmup remains a no-op.
+      const minimumIterations =
+        mode === 'run' && !(iterations >= 1) ? 1 : iterations
+
       try {
         while (
-          // See #benchmark: a run collects at least one sample even
-          // with both budgets at zero; warmup remains a no-op.
           // eslint-disable-next-line no-unmodified-loop-condition
-          ((mode === 'run' && samples.length === 0) ||
-            totalTime < time ||
-            samples.length < iterations) &&
+          (totalTime < time || samples.length < minimumIterations) &&
           !this.#aborted
         ) {
           benchmarkTask()

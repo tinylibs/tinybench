@@ -10,9 +10,11 @@ test('zero time and iteration budgets still collect one sample (runSync)', () =>
     time: 0,
     warmup: false,
   })
+  // `async: false` skips the async-detection call, which would
+  // otherwise invoke the task once before the run.
   bench.add('sample', () => {
     runs++
-  })
+  }, { async: false })
 
   const [task] = bench.runSync()
 
@@ -32,9 +34,11 @@ test('zero time and iteration budgets still collect one sample (run)', async () 
     time: 0,
     warmup: false,
   })
+  // `async: false` skips the async-detection call, which would
+  // otherwise invoke the task once before the run.
   bench.add('sample', () => {
     runs++
-  })
+  }, { async: false })
 
   const [task] = await bench.run()
 
@@ -53,9 +57,11 @@ test('zero warmup budgets remain a no-op', () => {
     warmupIterations: 0,
     warmupTime: 0,
   })
+  // `async: false` skips the async-detection call, which would
+  // otherwise invoke the task once before the run.
   bench.add('sample', () => {
     runs++
-  })
+  }, { async: false })
 
   const [task] = bench.runSync()
 

@@ -39,6 +39,36 @@ test.each([
   expect(bench.getTask('task')?.result.state).toMatch(/^aborted/)
 })
 
+test('stops task-concurrent scheduling when an abort listener is suppressed', async () => {
+  const controller = new AbortController()
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 10,
+    threshold: 1,
+    time: 0,
+    warmup: false,
+  })
+  let calls = 0
+
+  bench.add(
+    'task',
+    async () => {
+      calls++
+      controller.abort()
+      await Promise.resolve()
+    },
+    { signal: controller.signal }
+  )
+
+  await bench.run()
+
+  expect(calls).toBe(1)
+  expect(bench.getTask('task')?.result.state).toMatch(/^aborted/)
+})
+
 test('abort individual task (async)', async () => {
   const controller = new AbortController()
   const bench = new Bench({ iterations: 16, time: 100 })

@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import type { HookMode, Task } from '../src'
 
 import { Bench } from '../src'
+import { markHandled } from '../src/utils'
 
 // Integration exception: an unhandled rejection is detected by the runtime
 // itself, so these tests observe the platform's own `unhandledRejection`
@@ -51,6 +52,65 @@ function listenToUnhandledEvents (): {
 
 const rejecting = (): Promise<never> =>
   Promise.reject(new Error('rejected hook result'))
+
+test('runSync() reads a stateful then getter once and handles rejection', async () => {
+  let thenReads = 0
+  let rejected: Promise<never> | undefined
+  const thenable = {
+    get then (): (() => Promise<never> | undefined) | undefined {
+      thenReads++
+      if (thenReads > 1) {
+        return undefined
+      }
+      return () => rejected
+    },
+  }
+  const bench = new Bench({
+    iterations: 1,
+    throws: false,
+    time: 0,
+    warmup: false,
+  })
+  bench.add(
+    'task',
+    () => {
+      rejected = Promise.reject(new Error('stateful then getter'))
+      return thenable
+    },
+    { async: false }
+  )
+
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  bench.runSync()
+  await flushTurns(3)
+  stop()
+
+  expect(thenReads).toBe(1)
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+  expect(bench.getTask('task')?.result.state).toBe('errored')
+})
+
+test('a native promise with an accessor then at terminal depth leaks nothing', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  let reads = 0
+  const rejected = Promise.reject(new Error('native accessor'))
+  Reflect.defineProperty(rejected, 'then', {
+    configurable: true,
+    get: () => {
+      reads++
+      return Promise.prototype.then.bind(rejected)
+    },
+  })
+
+  markHandled(rejected, -2)
+  await flushTurns(3)
+  stop()
+
+  expect(reads).toBe(0)
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
 
 const taskSources = [
   'fn',

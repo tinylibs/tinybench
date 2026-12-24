@@ -2,6 +2,44 @@ import type { Fn } from './types'
 
 import { emptyFunction } from './constants'
 
+const isObject = (value: unknown): value is object =>
+  value !== null && (typeof value === 'object' || typeof value === 'function')
+
+const getThen = (value: unknown): unknown =>
+  isObject(value) ? (value as { then?: unknown }).then : undefined
+
+// Terminal cleanup must not invoke a `then` getter. Native promises with
+// accessor-backed `then` use the intrinsic method instead.
+const silenceTerminal = (value: object, seen: WeakSet<object>): void => {
+  try {
+    // The derived promise is intentionally not consumed at the boundary.
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    Promise.prototype.then.call(value, emptyFunction, emptyFunction)
+    seen.add(value)
+    return
+  } catch {
+    // Not a native promise; inspect descriptors without invoking accessors.
+  }
+  const prototypes = new WeakSet()
+  let current: null | object = value
+  while (current !== null && !prototypes.has(current)) {
+    prototypes.add(current)
+    const descriptor = Object.getOwnPropertyDescriptor(current, 'then')
+    if (!descriptor) {
+      current = Object.getPrototypeOf(current) as null | object
+      continue
+    }
+    if (typeof descriptor.value === 'function') {
+      seen.add(value)
+      const silencer = value as {
+        catch?: (onRejected: (reason: unknown) => unknown) => unknown
+      }
+      silencer.catch?.(emptyFunction)
+    }
+    return
+  }
+}
+
 /**
  * Checks whether a value is a promise-like object.
  * @param maybePromiseLike - the value to check
@@ -10,10 +48,32 @@ import { emptyFunction } from './constants'
 export const isPromiseLike = <T>(
   maybePromiseLike: unknown
 ): maybePromiseLike is PromiseLike<T> =>
-  maybePromiseLike !== null &&
-  (typeof maybePromiseLike === 'object' ||
-    typeof maybePromiseLike === 'function') &&
-  typeof (maybePromiseLike as PromiseLike<T>).then === 'function'
+  typeof getThen(maybePromiseLike) === 'function'
+
+const markHandledInternal = (
+  value: unknown,
+  depth: number,
+  seen: WeakSet<object>,
+  preReadThen?: unknown
+): void => {
+  if (!isObject(value) || seen.has(value)) {
+    return
+  }
+  if (depth < -1) {
+    silenceTerminal(value, seen)
+    return
+  }
+  const thenFn = preReadThen ?? getThen(value)
+  if (typeof thenFn !== 'function') {
+    return
+  }
+  seen.add(value)
+  const settle = (settled: unknown): void => {
+    markHandled(settled, depth - 1, seen)
+  }
+  const returned: unknown = Reflect.apply(thenFn, value, [settle, settle])
+  markHandled(returned, depth - 1, seen)
+}
 
 /**
  * Suppresses rejections of a promise-like value across its rejection channel,
@@ -22,9 +82,10 @@ export const isPromiseLike = <T>(
  * bounded. Every value is attached at most once per probe; settled values and
  * returned promises are followed with a budget of `depth` levels, which ends
  * cycles of any shape. A value reached one step past the budget is silenced
- * with a single `catch` call when it has one - native promises included, any
- * realm - without anything else of it being called, its `catch` return value
- * included; anything further surfaces as it is. A thenable settling new values
+ * with intrinsic handlers for native promises, or a single `catch` call for
+ * other thenable values when present, without invoking a `then` getter. Accessor-only
+ * non-native values are left untouched; anything further surfaces as it is.
+ * A thenable settling new values
  * on persistent handlers keeps making work on its own; no probe can detach
  * from it.
  * @param value - the promise-like value to mark handled
@@ -37,28 +98,29 @@ export const markHandled = (
   seen: WeakSet<object> = new WeakSet()
 ): void => {
   try {
-    if (!isPromiseLike(value) || seen.has(value)) {
-      return
-    }
-    if (depth < -1) {
-      // one `catch` call, when present, without calling anything else
-      // of the value; the returned promise of a native `catch` cannot
-      // reject because the handler cannot throw
-      seen.add(value)
-      const silencer = value as {
-        catch?: (onRejected: (reason: unknown) => unknown) => unknown
-      }
-      silencer.catch?.(emptyFunction)
-      return
-    }
-    seen.add(value)
-    const settle = (settled: unknown): void => {
-      markHandled(settled, depth - 1, seen)
-    }
-    markHandled(value.then(settle, settle), depth - 1, seen)
+    markHandledInternal(value, depth, seen)
   } catch {
     // Treat a throwing `then` as handled
   }
+}
+
+/**
+ * Marks a promise-like value handled and detects whether it has a `then`
+ * function. The initial `then` read is shared with the handling pass.
+ * @param value - the value to inspect and mark handled
+ * @returns whether the value is promise-like
+ */
+export const markHandledAndDetect = (value: unknown): boolean => {
+  const then = getThen(value)
+  if (typeof then !== 'function') {
+    return false
+  }
+  try {
+    markHandledInternal(value, 2, new WeakSet(), then)
+  } catch {
+    // Treat a throwing `then` as handled
+  }
+  return true
 }
 
 type AsyncFunctionType<A extends unknown[], R> = (...args: A) => PromiseLike<R>
@@ -91,12 +153,7 @@ export const isFnAsyncResource = (fn: Fn | null | undefined): boolean => {
   }
   try {
     const fnCall = fn()
-    const promiseLike = isPromiseLike(fnCall)
-    if (promiseLike) {
-      // silence promise rejection
-      markHandled(fnCall)
-    }
-    return promiseLike
+    return markHandledAndDetect(fnCall)
   } catch {
     return false
   }

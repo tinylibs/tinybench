@@ -198,31 +198,30 @@ test('assert - preserves assertion error when Error.stackTraceLimit getter throw
   expect((caught as Error).message).toBe('original assertion error')
 })
 
-const errorModuleUrl = `data:text/javascript;base64,${Buffer.from(
-  transpileModule(
-    readFileSync(new URL('../src/error.ts', import.meta.url), 'utf8'),
-    {
-      compilerOptions: {
-        module: ModuleKind.ESNext,
-        target: ScriptTarget.ESNext,
-      },
-    }
-  ).outputText,
-  'utf8'
-).toString('base64')}`
+const transpile = (path: URL): string =>
+  transpileModule(readFileSync(path, 'utf8'), {
+    compilerOptions: {
+      module: ModuleKind.ESNext,
+      target: ScriptTarget.ESNext,
+    },
+  }).outputText
 
-const runAssertInSubprocess = (setup: string, message: string): string => {
+const asDataUrl = (source: string): string =>
+  `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`
+
+const runtimeModuleUrl = asDataUrl(
+  transpile(new URL('../src/runtime.ts', import.meta.url))
+)
+const errorModuleUrl = asDataUrl(
+  transpile(new URL('../src/error.ts', import.meta.url)).replace(
+    /from ['"]\.\/runtime['"]/,
+    `from ${JSON.stringify(runtimeModuleUrl)}`
+  )
+)
+
+const runInSubprocess = (script: string): string => {
   const isBun = 'Bun' in globalThis
   const isDeno = 'Deno' in globalThis
-  const script = `
-    import { assert } from ${JSON.stringify(errorModuleUrl)};
-    ${setup}
-    try {
-      assert(false, ${JSON.stringify(message)});
-    } catch (error) {
-      console.log(error instanceof Error ? error.message : String(error));
-    }
-  `
   const args = isDeno
     ? ['eval', script]
     : isBun
@@ -233,6 +232,45 @@ const runAssertInSubprocess = (setup: string, message: string): string => {
     timeout: 10_000,
   }).trim()
 }
+
+const runAssertInSubprocess = (setup: string, message: string): string => {
+  const script = `
+    import { assert } from ${JSON.stringify(errorModuleUrl)};
+    ${setup}
+    try {
+      assert(false, ${JSON.stringify(message)});
+    } catch (error) {
+      console.log(error instanceof Error ? error.message : String(error));
+    }
+  `
+  return runInSubprocess(script)
+}
+
+test('assert - uses the shared Bun version fallback', () => {
+  const script = `
+    Object.defineProperty(globalThis, 'Bun', {
+      configurable: true,
+      value: { version: '' },
+    });
+    Object.defineProperty(globalThis, 'process', {
+      configurable: true,
+      value: { versions: { bun: '1.3.0' } },
+    });
+    const { assert } = await import(${JSON.stringify(errorModuleUrl)});
+    let probes = 0;
+    Object.hasOwn = () => {
+      probes++;
+      return true;
+    };
+    Error.stackTraceLimit = 10;
+    Error.captureStackTrace = () => {};
+    try {
+      assert(false, 'shared runtime fallback');
+    } catch {}
+    console.log(probes);
+  `
+  expect(runInSubprocess(script)).toBe('1')
+})
 
 test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
   // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.

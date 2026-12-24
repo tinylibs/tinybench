@@ -196,6 +196,50 @@ test('abort event emission (async)', async () => {
   expect(benchAborted).toBe(true)
 })
 
+test.each(['bench', 'task'] as const)(
+  'emits abort once when teardown aborts with a suppressed listener (%s)',
+  async source => {
+    const controller = new AbortController()
+    controller.signal.addEventListener('abort', event => {
+      event.stopImmediatePropagation()
+    })
+    const bench = new Bench({
+      concurrency: 'task',
+      iterations: 1,
+      ...(source === 'bench' ? { signal: controller.signal } : {}),
+      teardown: () => {
+        controller.abort()
+      },
+      threshold: 1,
+      time: 0,
+      warmup: false,
+    })
+    bench.add('task', () => 1, {
+      async: false,
+      ...(source === 'task' ? { signal: controller.signal } : {}),
+    })
+    const task = bench.getTask('task')
+    expect(task).toBeDefined()
+    if (!task) return
+
+    let taskAbortEvents = 0
+    let benchAbortEvents = 0
+    task.addEventListener('abort', () => {
+      taskAbortEvents++
+    })
+    bench.addEventListener('abort', () => {
+      benchAbortEvents++
+    })
+
+    await bench.run()
+
+    expect(task.result.state).toBe('aborted-with-statistics')
+    expect(task.runs).toBe(1)
+    expect(taskAbortEvents).toBe(1)
+    expect(benchAbortEvents).toBe(1)
+  }
+)
+
 test('abort signal precedence (async)', async () => {
   const benchController = new AbortController()
   const taskController = new AbortController()

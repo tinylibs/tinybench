@@ -290,15 +290,14 @@ test('assert - uses the shared Bun version fallback', () => {
   expect(runInSubprocess(script)).toBe('1')
 })
 
-test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
-  // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
-  const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
+const capturePrepareStackTrace = (
+  run: (calls: (string | undefined)[]) => void
+): (string | undefined)[] => {
   const prepareDesc = Object.getOwnPropertyDescriptor(
     Error,
     'prepareStackTrace'
   )
   const calls: (string | undefined)[] = []
-  let caught: unknown
   try {
     Error.prepareStackTrace = (_error, stack) => {
       calls.push(stack[0]?.getFunctionName() ?? undefined)
@@ -306,6 +305,18 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
         .map(frame => frame.getFunctionName() ?? '<anonymous>')
         .join('\n')
     }
+    run(calls)
+    return calls
+  } finally {
+    restoreErrorProperty('prepareStackTrace', prepareDesc)
+  }
+}
+
+test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
+  // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
+  const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
+  let caught: unknown
+  const calls = capturePrepareStackTrace(calls => {
     const prepareCaller = (): void => {
       assert(false, 'prepareStackTrace test')
     }
@@ -320,11 +331,8 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
     if (!isBunLegacy) {
       expect(calls).toEqual([])
     }
-    const stack = (caught as Error).stack
-    expect(stack).toBeDefined()
-  } finally {
-    restoreErrorProperty('prepareStackTrace', prepareDesc)
-  }
+    expect((caught as Error).stack).toBeDefined()
+  })
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('prepareStackTrace test')
@@ -339,51 +347,36 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
 test('assert - does not probe the stack when stackTraceLimit is invalid', () => {
   // The Bun below-1.4 probe runs after the limit checks: an invalid limit must
   // not trigger the eager formatter call.
-  const limitDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'stackTraceLimit'
-  )
-  const prepareDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'prepareStackTrace'
-  )
-  const calls: (string | undefined)[] = []
+  const limitDesc = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit')
   let caught: unknown
-  try {
-    Error.prepareStackTrace = (_error, stack) => {
-      calls.push(stack[0]?.getFunctionName() ?? undefined)
-      return stack
-        .map(frame => frame.getFunctionName() ?? '<anonymous>')
-        .join('\n')
-    }
-    Object.defineProperty(Error, 'stackTraceLimit', {
-      configurable: true,
-      value: -1,
-      writable: true,
-    })
-    const prepareCaller = (): void => {
-      assert(false, 'invalid limit test')
-    }
+  const calls = capturePrepareStackTrace(() => {
     try {
-      prepareCaller()
-    } catch (error) {
-      caught = error
+      Object.defineProperty(Error, 'stackTraceLimit', {
+        configurable: true,
+        value: -1,
+        writable: true,
+      })
+      const prepareCaller = (): void => {
+        assert(false, 'invalid limit test')
+      }
+      try {
+        prepareCaller()
+      } catch (error) {
+        caught = error
+      }
+    } finally {
+      restoreErrorProperty('stackTraceLimit', limitDesc)
     }
-    expect(calls).toEqual([])
-  } finally {
-    restoreErrorProperty('stackTraceLimit', limitDesc)
-    restoreErrorProperty('prepareStackTrace', prepareDesc)
-  }
+  })
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('invalid limit test')
+  expect(calls).toEqual([])
 })
 
 test('assert - probes on Bun below 1.4 when the process global is absent', () => {
   // The probe gate must not depend on globalThis.process: user code can
   // remove it before import, while Bun.version stays available.
-  const isBun = 'Bun' in globalThis
-  const isDeno = 'Deno' in globalThis
   const script = `
     globalThis.process = undefined;
     const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
@@ -396,17 +389,7 @@ test('assert - probes on Bun below 1.4 when the process global is absent', () =>
       console.log(error instanceof Error ? error.message : String(error));
     }
   `
-  const args = isDeno
-    ? ['eval', script]
-    : isBun
-      ? ['-e', script]
-      : ['--input-type=module', '-e', script]
-  expect(
-    execFileSync(process.execPath, args, {
-      encoding: 'utf8',
-      timeout: 10_000,
-    }).trim()
-  ).toBe('no-process test')
+  expect(runInSubprocess(script)).toBe('no-process test')
 })
 
 test.each([

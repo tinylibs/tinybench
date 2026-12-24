@@ -91,6 +91,49 @@ test('runSync() reads a stateful then getter once and handles rejection', async 
   expect(bench.getTask('task')?.result.state).toBe('errored')
 })
 
+test('runSync() retries a throwing then function handed out by the same getter', async () => {
+  let thenCalls = 0
+  let rejected: Promise<never> | undefined
+  const bench = new Bench({
+    iterations: 1,
+    throws: false,
+    time: 0,
+    warmup: false,
+  })
+  bench.add('task', () => 1, {
+    async: false,
+    beforeEach: () => {
+      rejected = Promise.reject(new Error('stable throwing then'))
+      const nativeThen = Promise.prototype.then.bind(rejected)
+      const thenFn = (
+        onFulfilled: Parameters<typeof nativeThen>[0],
+        onRejected: Parameters<typeof nativeThen>[1]
+      ): unknown => {
+        thenCalls++
+        if (thenCalls === 1) {
+          throw new Error('first then call')
+        }
+        return nativeThen(onFulfilled, onRejected)
+      }
+      Reflect.defineProperty(rejected, 'then', {
+        configurable: true,
+        value: thenFn,
+      })
+      return rejected
+    },
+  })
+
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  bench.runSync()
+  await flushTurns(3)
+  stop()
+
+  expect(thenCalls).toBe(2)
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+  expect(bench.getTask('task')?.result.state).toBe('errored')
+})
+
 test('a native promise with an accessor then at terminal depth leaks nothing', async () => {
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
   let reads = 0

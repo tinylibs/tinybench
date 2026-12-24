@@ -50,9 +50,11 @@ const markHandledInternal = (
     returned = Reflect.apply(thenFn, value, [settle, settle])
   } catch {
     // A one-shot `then` getter can hand out an unusable function first and a
-    // working one right after; the rejection must not surface in between.
+    // working one right after; the rejection must not surface in between. The
+    // same function reference can be handed out again, so only its type is
+    // checked here.
     const retry = getThen(value)
-    if (typeof retry !== 'function' || retry === thenFn) {
+    if (typeof retry !== 'function') {
       return
     }
     returned = Reflect.apply(retry, value, [settle, settle])

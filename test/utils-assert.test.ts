@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, test } from 'vitest'
 
@@ -206,30 +208,42 @@ const transpile = (path: URL): string =>
     },
   }).outputText
 
-const asDataUrl = (source: string): string =>
-  `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`
+// Bun 1.2.x rejects nested `data:` module URLs above a few kilobytes with
+// NameTooLong. Transpiled sources go into flat temporary modules instead, so
+// every import stays a short relative path on all supported runtimes.
+const sandboxDir = mkdtempSync(join(tmpdir(), 'tinybench-assert-'))
+const writeModule = (name: string, source: string): string => {
+  const path = join(sandboxDir, `${name}.mjs`)
+  writeFileSync(path, source, 'utf8')
+  return path
+}
+const cleanupSandbox = (): void => {
+  rmSync(sandboxDir, { force: true, recursive: true })
+}
+process.once('exit', cleanupSandbox)
 
-const runtimeModuleUrl = asDataUrl(
-  transpile(new URL('../src/runtime.ts', import.meta.url))
+const errorSource = transpile(new URL('../src/error.ts', import.meta.url)).replace(
+  /from ['"]\.\/runtime['"]/,
+  "from './runtime.mjs'"
 )
-const errorModuleUrlFor = (runtimeUrl: string): string =>
-  asDataUrl(
-    transpile(new URL('../src/error.ts', import.meta.url)).replace(
-      /from ['"]\.\/runtime['"]/,
-      `from ${JSON.stringify(runtimeUrl)}`
-    )
-  )
-const errorModuleUrl = errorModuleUrlFor(runtimeModuleUrl)
-const legacyRuntimeModuleUrl = asDataUrl(`
-  import { detectRuntime } from ${JSON.stringify(runtimeModuleUrl)};
+writeModule('runtime', transpile(new URL('../src/runtime.ts', import.meta.url)))
+const errorModulePath = writeModule('error', errorSource)
+writeModule(
+  'legacy-runtime',
+  `
+  import { detectRuntime } from './runtime.mjs';
   const { runtime, version } = detectRuntime({
     Bun: { version: '' },
     process: { versions: { bun: '1.3.0' } },
   });
   export { runtime };
   export const runtimeVersion = version;
-`)
-const legacyErrorModuleUrl = errorModuleUrlFor(legacyRuntimeModuleUrl)
+`
+)
+const legacyErrorModulePath = writeModule(
+  'legacy-error',
+  errorSource.replace('./runtime.mjs', './legacy-runtime.mjs')
+)
 
 const runInSubprocess = (script: string): string => {
   const isBun = 'Bun' in globalThis
@@ -247,7 +261,7 @@ const runInSubprocess = (script: string): string => {
 
 const runAssertInSubprocess = (setup: string, message: string): string => {
   const script = `
-    import { assert } from ${JSON.stringify(errorModuleUrl)};
+    import { assert } from ${JSON.stringify(errorModulePath)};
     ${setup}
     try {
       assert(false, ${JSON.stringify(message)});
@@ -260,7 +274,7 @@ const runAssertInSubprocess = (setup: string, message: string): string => {
 
 test('assert - uses the shared Bun version fallback', () => {
   const script = `
-    const { assert } = await import(${JSON.stringify(legacyErrorModuleUrl)});
+    const { assert } = await import(${JSON.stringify(legacyErrorModulePath)});
     let probes = 0;
     Object.hasOwn = () => {
       probes++;
@@ -375,7 +389,7 @@ test('assert - probes on Bun below 1.4 when the process global is absent', () =>
     const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
     Error.stackTraceLimit = undefined;
     if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);
-    const { assert } = await import(${JSON.stringify(errorModuleUrl)});
+    const { assert } = await import(${JSON.stringify(errorModulePath)});
     try {
       assert(false, 'no-process test');
     } catch (error) {

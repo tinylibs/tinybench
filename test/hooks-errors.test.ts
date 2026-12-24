@@ -450,3 +450,33 @@ test(
       state: 'errored',
     })
   })
+
+test.each([
+  [
+    'message getter throws',
+    {
+      get message (): string {
+        throw new Error('getter boom')
+      },
+    },
+  ],
+  ['message is a symbol', { message: Symbol('test') }],
+])('hostile thrown value (%s) errors the task, not the run', async (_name, hostile) => {
+  const bench = new Bench({ iterations: 1, time: 10, warmup: false })
+  let completed = false
+  bench.addEventListener('complete', () => {
+    completed = true
+  })
+  bench
+    .add('hostile', () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- hostile thrown values are the point of this test
+      throw hostile
+    })
+    .add('second', () => 1)
+
+  await expect(bench.run()).resolves.toBeDefined()
+
+  expect(bench.getTask('hostile')?.result.state).toBe('errored')
+  expect(bench.getTask('second')?.result.state).toBe('completed')
+  expect(completed).toBe(true)
+})

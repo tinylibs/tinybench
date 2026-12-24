@@ -58,3 +58,29 @@ test('toError - array', () => {
   expect(toError(['error message'])).toBeInstanceOf(Error)
   expect(toError(['error message']).message).toBe('')
 })
+
+test('toError - message getter throws', () => {
+  const hostile = {
+    get message (): string {
+      throw new Error('getter boom')
+    },
+  }
+  expect(toError(hostile)).toBeInstanceOf(Error)
+  expect(toError(hostile).message).toBe('')
+})
+
+test('toError - message is a symbol', () => {
+  const hostile = { message: Symbol('test') }
+  expect(toError(hostile)).toBeInstanceOf(Error)
+  expect(toError(hostile).message).toBe('')
+})
+
+test('toError - function name getter throws', () => {
+  const hostile = Object.defineProperty(() => 1, 'name', {
+    get () {
+      throw new Error('name boom')
+    },
+  })
+  expect(toError(hostile)).toBeInstanceOf(Error)
+  expect(toError(hostile).message).toBe('')
+})

@@ -163,6 +163,10 @@ export interface BenchOptions {
 
   /**
    * Minimum iterations per task in sequential modes (`null` and `'bench'`).
+   * Must be a non-negative number; `NaN` and negative values are rejected
+   * with an errored result instead of being coerced. In sequential modes a
+   * run always collects at least one sample, so `iterations: 0` together
+   * with `time: 0` still runs the task once.
    * With `concurrency: 'task'`, a positive value instead caps scheduled
    * iterations; scheduling stops when either positive iteration or time limit
    * is reached. Zero disables this limit in that mode and requires a finite
@@ -275,7 +279,12 @@ export interface BenchOptions {
   throws?: boolean
 
   /**
-   * Time budget per task in milliseconds. Sequential modes keep running
+   * Time budget per task in milliseconds. Must be a non-negative number;
+   * `NaN` and negative values are rejected with an errored result. Zero
+   * disables the time budget in sequential modes (the run then finishes at
+   * the minimum iteration count, which is at least one sample), and a
+   * negative sample from a decreasing clock does not reactivate it.
+   * Sequential modes keep running
    * until both this budget and the minimum iteration count are met. With
    * `concurrency: 'task'`, a positive finite value instead limits scheduling
    * by elapsed time; reaching either positive limit stops new iterations.
@@ -298,10 +307,13 @@ export interface BenchOptions {
   /**
    * Warmup iteration limit. {@link Task.warmup} uses the mode-dependent
    * semantics of {@link iterations}; {@link Task.warmupSync} always treats
-   * this as a minimum.
+   * this as a minimum. Must be a non-negative number; `NaN` and negative
+   * values are rejected. Zero together with `warmupTime: 0` makes warmup
+   * a no-op (unlike a run, warmup collects no fallback sample).
    * In async {@link Task.warmup} with `concurrency: 'task'` it must be a
    * non-negative safe integer or `Infinity`. An infinite value requires a
-   * finite `threshold`. {@link Task.warmupSync} does not apply this validation.
+   * finite `threshold`. {@link Task.warmupSync} applies only the
+   * non-negative-number validation, not the safe-integer one.
    * @default 16
    */
   warmupIterations?: number
@@ -309,7 +321,8 @@ export interface BenchOptions {
   /**
    * Warmup time budget in milliseconds. {@link Task.warmup} uses the
    * mode-dependent semantics of {@link time}; {@link Task.warmupSync}
-   * always uses the sequential budget.
+   * always uses the sequential budget. Must be a non-negative number;
+   * `NaN` and negative values are rejected.
    * @default 250
    */
   warmupTime?: number

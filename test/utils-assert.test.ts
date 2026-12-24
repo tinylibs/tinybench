@@ -212,12 +212,24 @@ const asDataUrl = (source: string): string =>
 const runtimeModuleUrl = asDataUrl(
   transpile(new URL('../src/runtime.ts', import.meta.url))
 )
-const errorModuleUrl = asDataUrl(
-  transpile(new URL('../src/error.ts', import.meta.url)).replace(
-    /from ['"]\.\/runtime['"]/,
-    `from ${JSON.stringify(runtimeModuleUrl)}`
+const errorModuleUrlFor = (runtimeUrl: string): string =>
+  asDataUrl(
+    transpile(new URL('../src/error.ts', import.meta.url)).replace(
+      /from ['"]\.\/runtime['"]/,
+      `from ${JSON.stringify(runtimeUrl)}`
+    )
   )
-)
+const errorModuleUrl = errorModuleUrlFor(runtimeModuleUrl)
+const legacyRuntimeModuleUrl = asDataUrl(`
+  import { detectRuntime } from ${JSON.stringify(runtimeModuleUrl)};
+  const { runtime, version } = detectRuntime({
+    Bun: { version: '' },
+    process: { versions: { bun: '1.3.0' } },
+  });
+  export { runtime };
+  export const runtimeVersion = version;
+`)
+const legacyErrorModuleUrl = errorModuleUrlFor(legacyRuntimeModuleUrl)
 
 const runInSubprocess = (script: string): string => {
   const isBun = 'Bun' in globalThis
@@ -248,15 +260,7 @@ const runAssertInSubprocess = (setup: string, message: string): string => {
 
 test('assert - uses the shared Bun version fallback', () => {
   const script = `
-    Object.defineProperty(globalThis, 'Bun', {
-      configurable: true,
-      value: { version: '' },
-    });
-    Object.defineProperty(globalThis, 'process', {
-      configurable: true,
-      value: { versions: { bun: '1.3.0' } },
-    });
-    const { assert } = await import(${JSON.stringify(errorModuleUrl)});
+    const { assert } = await import(${JSON.stringify(legacyErrorModuleUrl)});
     let probes = 0;
     Object.hasOwn = () => {
       probes++;
@@ -267,7 +271,7 @@ test('assert - uses the shared Bun version fallback', () => {
     try {
       assert(false, 'shared runtime fallback');
     } catch {}
-    console.log(probes);
+    console.log(String(probes));
   `
   expect(runInSubprocess(script)).toBe('1')
 })

@@ -30,7 +30,7 @@ test('markHandled does not read then for seen values', () => {
   expect(reads).toBe(0)
 })
 
-test('markHandled does not read then at terminal depth', () => {
+test('markHandled survives a throwing then getter at terminal depth', () => {
   let reads = 0
   const value = {
     get then (): never {
@@ -39,9 +39,10 @@ test('markHandled does not read then at terminal depth', () => {
     },
   }
 
-  markHandled(value, -2)
-
-  expect(reads).toBe(0)
+  expect(() => {
+    markHandled(value, -2)
+  }).not.toThrow()
+  expect(reads).toBe(1)
 })
 
 test('markHandled skips objects without then at terminal depth', () => {
@@ -57,20 +58,19 @@ test('markHandled skips objects without then at terminal depth', () => {
   expect(catchCalls).toBe(0)
 })
 
-test('markHandled terminal cleanup stops on a prototype cycle', () => {
+test('markHandled does not walk the prototype chain of a value', () => {
   let prototypeReads = 0
   const proxy: object = new Proxy(
     {},
     {
       getPrototypeOf: () => {
         prototypeReads++
-        if (prototypeReads > 2) throw new Error('prototype cycle')
-        return proxy
+        throw new Error('prototype walk')
       },
     }
   )
 
   markHandled(proxy, -2)
 
-  expect(prototypeReads).toBe(1)
+  expect(prototypeReads).toBe(0)
 })

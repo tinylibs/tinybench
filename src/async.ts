@@ -8,38 +8,6 @@ const isObject = (value: unknown): value is object =>
 const getThen = (value: unknown): unknown =>
   isObject(value) ? (value as { then?: unknown }).then : undefined
 
-// Terminal cleanup must not invoke a `then` getter. Native promises with
-// accessor-backed `then` use the intrinsic method instead.
-const silenceTerminal = (value: object, seen: WeakSet<object>): void => {
-  try {
-    // The derived promise is intentionally not consumed at the boundary.
-    // eslint-disable-next-line @typescript-eslint/no-floating-promises
-    Promise.prototype.then.call(value, emptyFunction, emptyFunction)
-    seen.add(value)
-    return
-  } catch {
-    // Not a native promise; inspect descriptors without invoking accessors.
-  }
-  const prototypes = new WeakSet()
-  let current: null | object = value
-  while (current !== null && !prototypes.has(current)) {
-    prototypes.add(current)
-    const descriptor = Object.getOwnPropertyDescriptor(current, 'then')
-    if (!descriptor) {
-      current = Object.getPrototypeOf(current) as null | object
-      continue
-    }
-    if (typeof descriptor.value === 'function') {
-      seen.add(value)
-      const silencer = value as {
-        catch?: (onRejected: (reason: unknown) => unknown) => unknown
-      }
-      silencer.catch?.(emptyFunction)
-    }
-    return
-  }
-}
-
 /**
  * Checks whether a value is a promise-like object.
  * @param maybePromiseLike - the value to check
@@ -59,19 +27,36 @@ const markHandledInternal = (
   if (!isObject(value) || seen.has(value)) {
     return
   }
-  if (depth < -1) {
-    silenceTerminal(value, seen)
-    return
-  }
   const thenFn = preReadThen ?? getThen(value)
   if (typeof thenFn !== 'function') {
     return
   }
   seen.add(value)
+  if (depth < -1) {
+    // one `catch` call, when present, without calling anything else
+    // of the value; the returned promise of a native `catch` cannot
+    // reject because the handler cannot throw
+    const silencer = value as {
+      catch?: (onRejected: (reason: unknown) => unknown) => unknown
+    }
+    silencer.catch?.(emptyFunction)
+    return
+  }
   const settle = (settled: unknown): void => {
     markHandled(settled, depth - 1, seen)
   }
-  const returned: unknown = Reflect.apply(thenFn, value, [settle, settle])
+  let returned: unknown
+  try {
+    returned = Reflect.apply(thenFn, value, [settle, settle])
+  } catch {
+    // A one-shot `then` getter can hand out an unusable function first and a
+    // working one right after; the rejection must not surface in between.
+    const retry = getThen(value)
+    if (typeof retry !== 'function' || retry === thenFn) {
+      return
+    }
+    returned = Reflect.apply(retry, value, [settle, settle])
+  }
   markHandled(returned, depth - 1, seen)
 }
 
@@ -82,9 +67,8 @@ const markHandledInternal = (
  * bounded. Every value is attached at most once per probe; settled values and
  * returned promises are followed with a budget of `depth` levels, which ends
  * cycles of any shape. A value reached one step past the budget is silenced
- * with intrinsic handlers for native promises, or a single `catch` call for
- * other thenable values when present, without invoking a `then` getter. Accessor-only
- * non-native values are left untouched; anything further surfaces as it is.
+ * with a single `catch` call when it has one, its `then` having been read once
+ * to confirm it is promise-like; anything further surfaces as it is.
  * A thenable settling new values
  * on persistent handlers keeps making work on its own; no probe can detach
  * from it.
@@ -100,7 +84,7 @@ export const markHandled = (
   try {
     markHandledInternal(value, depth, seen)
   } catch {
-    // Treat a throwing `then` as handled
+    // Treat a throwing `then` read as handled
   }
 }
 

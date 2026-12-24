@@ -107,7 +107,126 @@ test('a native promise with an accessor then at terminal depth leaks nothing', a
   await flushTurns(3)
   stop()
 
-  expect(reads).toBe(0)
+  // Two reads, as on released versions: the promise-like check, then the
+  // `catch` the terminal cleanup hands its rejection to.
+  expect(reads).toBe(2)
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('a proxy whose then only a get trap exposes leaks nothing at terminal depth', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  const backing = Promise.reject(new Error('get trap then'))
+  const boundThen: unknown = backing.then.bind(backing)
+  const value = new Proxy(
+    { catch: backing.catch.bind(backing) },
+    {
+      get: (target, key): unknown =>
+        key === 'then' ? boundThen : Reflect.get(target, key),
+    }
+  )
+
+  markHandled(value, -2)
+  await flushTurns(3)
+  stop()
+
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('an accessor then with a bound catch leaks nothing at terminal depth', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  const backing = Promise.reject(new Error('accessor then bound catch'))
+  const boundThen: unknown = backing.then.bind(backing)
+  const value = {
+    catch: backing.catch.bind(backing),
+    get then (): unknown {
+      return boundThen
+    },
+  }
+
+  markHandled(value, -2)
+  await flushTurns(3)
+  stop()
+
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('a promise overriding then with its own function at terminal depth leaks nothing', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  const backing = Promise.reject(new Error('overridden then'))
+  const value = Object.assign(Promise.resolve(), {
+    then: backing.then.bind(backing),
+  })
+
+  markHandled(value, -2)
+  await flushTurns(3)
+  stop()
+
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('a proxy hiding then behind a throwing descriptor trap leaks nothing', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  const backing = Promise.reject(new Error('throwing descriptor trap'))
+  const value = new Proxy(
+    { catch: backing.catch.bind(backing), then: backing.then.bind(backing) },
+    {
+      getOwnPropertyDescriptor: () => {
+        throw new Error('descriptor trap')
+      },
+    }
+  )
+
+  markHandled(value, -2)
+  await flushTurns(3)
+  stop()
+
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('a rejected promise whose then getter throws on the first read leaks nothing', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  let firstRead = true
+  const rejected = Promise.reject(new Error('throwing first then'))
+  Reflect.defineProperty(rejected, 'then', {
+    configurable: true,
+    get: () => {
+      if (firstRead) {
+        firstRead = false
+        return () => {
+          throw new Error('unusable then')
+        }
+      }
+      return Promise.prototype.then.bind(rejected)
+    },
+  })
+
+  markHandled(rejected)
+  await flushTurns(3)
+  stop()
+
+  expect(reasons).toEqual([])
+  expect(exceptions).toEqual([])
+})
+
+test('terminal cleanup terminates on a prototype chain a trap keeps extending', async () => {
+  const { exceptions, reasons, stop } = listenToUnhandledEvents()
+  const fabricated = (): object =>
+    new Proxy(
+      {},
+      {
+        getPrototypeOf: () => fabricated(),
+      }
+    )
+
+  markHandled(fabricated(), -2)
+  await flushTurns(3)
+  stop()
+
   expect(reasons).toEqual([])
   expect(exceptions).toEqual([])
 })

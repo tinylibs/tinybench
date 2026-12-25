@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, test } from 'vitest'
 
@@ -215,7 +216,9 @@ const sandboxDir = mkdtempSync(join(tmpdir(), 'tinybench-assert-'))
 const writeModule = (name: string, source: string): string => {
   const path = join(sandboxDir, `${name}.mjs`)
   writeFileSync(path, source, 'utf8')
-  return path
+  // Windows absolute paths are not valid ESM specifiers; all runtimes accept
+  // the equivalent `file://` URL.
+  return pathToFileURL(path).href
 }
 const cleanupSandbox = (): void => {
   rmSync(sandboxDir, { force: true, recursive: true })

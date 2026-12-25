@@ -4,51 +4,7 @@ import type { HookMode, Task } from '../src'
 
 import { Bench } from '../src'
 import { markHandled } from '../src/utils'
-
-// Integration exception: an unhandled rejection is detected by the runtime
-// itself, so these tests observe the platform's own `unhandledRejection`
-// channel. Turns are drained through the real task queue; no duration is
-// guessed and no channel is faked.
-const flushTurns = (turns: number): Promise<void> =>
-  new Promise((resolve) => {
-    let remaining = turns
-    const turn = (): void => {
-      if (--remaining === 0) resolve()
-      else setTimeout(turn, 0)
-    }
-    setTimeout(turn, 0)
-  })
-
-/**
- * Listens for unhandled rejections and uncaught exceptions on the current
- * runtime.
- * @returns the collected rejection reasons and exceptions and a function to
- *   stop listening
- */
-function listenToUnhandledEvents (): {
-  exceptions: unknown[]
-  reasons: unknown[]
-  stop: () => void
-} {
-  const reasons: unknown[] = []
-  const exceptions: unknown[] = []
-  const onRejection = (reason: unknown): void => {
-    reasons.push(reason)
-  }
-  const onException = (error: unknown): void => {
-    exceptions.push(error)
-  }
-  process.on('unhandledRejection', onRejection)
-  process.on('uncaughtException', onException)
-  return {
-    exceptions,
-    reasons,
-    stop: () => {
-      process.off('unhandledRejection', onRejection)
-      process.off('uncaughtException', onException)
-    },
-  }
-}
+import { flushTurns, listenToUnhandledEvents } from './utils'
 
 const rejecting = (): Promise<never> =>
   Promise.reject(new Error('rejected hook result'))

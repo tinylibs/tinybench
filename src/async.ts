@@ -65,8 +65,9 @@ const markHandledInternal = (
  * Suppresses rejections of a promise-like value across its rejection channel,
  * the promise its own `then` call returns, and promise-like values it settles
  * with. Only raw handlers are attached, never assimilated: realm-agnostic and
- * bounded. Every value is attached at most once per probe; settled values and
- * returned promises are followed with a budget of `depth` levels, which ends
+ * bounded. Every value enters this probe at most once (the initial `then` call
+ * is retried once if it throws); settled values and returned promises are
+ * followed with a budget of `depth` levels, which ends
  * cycles of any shape. A value reached one step past the budget is silenced
  * with a single `catch` call when it has one - native promises included,
  * any realm - without calling anything else of the value, its `catch` return

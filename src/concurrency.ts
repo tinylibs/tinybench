@@ -76,7 +76,8 @@ export const withConcurrency = async <R>(
   const signals = Array.isArray(signal) ? [...signal] : signal ? [signal] : []
 
   // Skip provider access on cancellation, and recheck in case the getter aborts.
-  const isAborted = () => signals.some(signal => signal.aborted)
+  const isAborted = () =>
+    signals.length > 0 && signals.some(signal => signal.aborted)
   const canContinue = () => {
     isRunning = isRunning && !isAborted()
     return isRunning
@@ -123,7 +124,8 @@ export const withConcurrency = async <R>(
   const hasIterationsLimit = iterations > 0
   let targetTime: TimestampValue = 0
 
-  // Reduce checks based on provided limits to avoid tainting the benchmark results
+  // Recheck abort state on every scheduling step so a suppressed listener
+  // cannot keep launching iterations.
   const doNext = () => {
     if (!canContinue() || (hasIterationsLimit && nextIndex++ >= iterations)) {
       return false

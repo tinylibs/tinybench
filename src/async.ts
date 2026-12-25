@@ -49,10 +49,9 @@ const markHandledInternal = (
   try {
     returned = Reflect.apply(thenFn, value, [settle, settle])
   } catch {
-    // A one-shot `then` getter can hand out an unusable function first and a
-    // working one right after; the rejection must not surface in between. The
-    // same function reference can be handed out again, so only its type is
-    // checked here.
+    // A `then` function can throw on its first invocation and be handed out
+    // again on a re-read; only the new function's type is checked here so a
+    // one-shot getter cannot expose a rejection in between.
     const retry = getThen(value)
     if (typeof retry !== 'function') {
       return
@@ -69,8 +68,10 @@ const markHandledInternal = (
  * bounded. Every value is attached at most once per probe; settled values and
  * returned promises are followed with a budget of `depth` levels, which ends
  * cycles of any shape. A value reached one step past the budget is silenced
- * with a single `catch` call when it has one, its `then` having been read once
- * to confirm it is promise-like; anything further surfaces as it is.
+ * with a single `catch` call when it has one - native promises included,
+ * any realm - without calling anything else of the value, its `catch` return
+ * value included; its `then` is read once to confirm it is promise-like.
+ * Anything further surfaces as it is.
  * A thenable settling new values
  * on persistent handlers keeps making work on its own; no probe can detach
  * from it.

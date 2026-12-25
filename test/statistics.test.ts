@@ -24,18 +24,11 @@ test.each(['async', 'sync'] as const)('statistics (%s)', async mode => {
 
   expect(fooTask.result).toBeDefined()
 
-  if (mode === 'async') {
-    expect(fooTask.result.runtime).toStrictEqual(bench.runtime)
-    expect(fooTask.result.runtimeVersion).toStrictEqual(bench.runtimeVersion)
-  }
+  expect(fooTask.result.runtime).toStrictEqual(bench.runtime)
+  expect(fooTask.result.runtimeVersion).toStrictEqual(bench.runtimeVersion)
 
   expect(fooTask.result.state).toBe('completed')
   if (fooTask.result.state !== 'completed') return
-
-  if (mode === 'sync') {
-    expect(fooTask.result.runtime).toStrictEqual(bench.runtime)
-    expect(fooTask.result.runtimeVersion).toStrictEqual(bench.runtimeVersion)
-  }
 
   expect(fooTask.result.totalTime).toBeTypeOf('number')
   expect(fooTask.result.period).toBeTypeOf('number')

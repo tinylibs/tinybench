@@ -156,14 +156,43 @@ jobs:
           # clean log stays empty, the checks do not match, and we never suppress.
           sed "s/$(printf '\033')\[[0-9;]*m//g" deno-test-output.log > deno-test-clean.log 2>/dev/null
           # Deno 2.9.7+ regresses node:child_process IPC teardown (deno#37040):
-          # after all tests pass, the process can exit non-zero with this
-          # uncaught error. Swallow only that exact case; never a real failure
-          # (no failed tests/files, and no unhandled "Errors" from vitest).
-          if [ "$code" -ne 0 ] \
-            && grep -q "IPC channel is already disconnected" deno-test-clean.log \
+          # suppress only exit 1 with a complete passing summary and the
+          # terminal ChildProcess.disconnect/readLoop stack from that issue.
+          if [ "$code" -eq 1 ] \
+            && grep -qE "Test Files +[0-9]+ passed" deno-test-clean.log \
             && grep -qE "Tests +[0-9]+ passed" deno-test-clean.log \
             && ! grep -qE "[1-9][0-9]* failed" deno-test-clean.log \
-            && ! grep -qE "Errors +[0-9]+ errors?" deno-test-clean.log; then
+            && ! grep -qE "Errors +[0-9]+ errors?" deno-test-clean.log \
+            && tail -n 5 deno-test-clean.log | awk '
+              stage == 0 && /^error: Uncaught Error:/ {
+                if ($0 ~ /^error: Uncaught Error: IPC channel is already disconnected$/) stage = 1
+                else bad = 1
+                next
+              }
+              stage == 0 { next }
+              stage == 1 {
+                if ($0 ~ /^ *at ChildProcess\..*disconnect \(ext:deno_node\/internal\/child_process\.ts:/) stage = 2
+                else bad = 1
+                next
+              }
+              stage == 2 {
+                if ($0 ~ /^ *at readLoop \(ext:deno_node\/internal\/child_process\.ts:/) stage = 3
+                else bad = 1
+                next
+              }
+              stage == 3 {
+                if ($0 ~ /^ *at processTicksAndRejections \(ext:core\//) stage = 4
+                else if (NF) bad = 1
+                next
+              }
+              stage == 4 {
+                if ($0 ~ /^ *at drainTicks \(ext:core\//) stage = 5
+                else bad = 1
+                next
+              }
+              stage == 5 && NF { bad = 1 }
+              END { exit !((stage == 3 || stage == 5) && !bad) }
+            '; then
             echo "::warning title=Deno IPC teardown flake::Known Deno child_process IPC regression (2.9.7+, deno#37040): all tests passed but the process exited ${code} at teardown. Ignoring. Remove once deno#37080 ships."
             exit 0
           fi

@@ -1,40 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { Bench } from '../src'
-
-// See test/run-sync-hook-rejection.test.ts: the runtime's own
-// `unhandledRejection` channel is the assertion target; turns are drained
-// through the real task queue.
-const flushTurns = (turns: number): Promise<void> =>
-  new Promise((resolve) => {
-    let remaining = turns
-    const turn = (): void => {
-      if (--remaining === 0) resolve()
-      else setTimeout(turn, 0)
-    }
-    setTimeout(turn, 0)
-  })
-
-/**
- * Listens for unhandled rejections on the current runtime.
- * @returns the collected rejection reasons and a function to stop listening
- */
-function listenToUnhandledRejections (): {
-  reasons: unknown[]
-  stop: () => void
-} {
-  const reasons: unknown[] = []
-  const listener = (reason: unknown): void => {
-    reasons.push(reason)
-  }
-  process.on('unhandledRejection', listener)
-  return {
-    reasons,
-    stop: () => {
-      process.off('unhandledRejection', listener)
-    },
-  }
-}
+import { flushTurns, listenToUnhandledEvents } from './utils'
 
 const rejecting = (): Promise<never> =>
   Promise.reject(new Error('rejected override'))
@@ -55,7 +22,7 @@ test.each(['overriddenDuration', 'overriddenIterationCost'] as const)(
     })
     bench.add('task', () => (calls++ === 0 ? {} : { [field]: rejecting() }))
 
-    const { reasons, stop } = listenToUnhandledRejections()
+    const { reasons, stop } = listenToUnhandledEvents()
     bench.runSync()
     await flushTurns(3)
     stop()

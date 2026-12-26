@@ -43,21 +43,29 @@ export const assert = (condition: boolean, message: string): void => {
  * @returns the converted Error
  */
 export const toError = (value: unknown): Error => {
-  switch (typeof value) {
-    case 'function':
-      return new Error(value.name)
-    case 'object':
-      if (value !== null) {
-        return value instanceof Error
-          ? value
-          : new Error((value as { message?: string }).message ?? '')
-      }
-    // eslint-disable-next-line no-fallthrough
-    case 'undefined':
-      return new Error()
-    case 'string':
-      return new Error(value)
-    default:
-      return new Error(String(value))
+  try {
+    switch (typeof value) {
+      case 'function':
+        return new Error(value.name)
+      case 'object':
+        if (value !== null) {
+          return value instanceof Error
+            ? value
+            : new Error((value as { message?: string }).message ?? '')
+        }
+      // eslint-disable-next-line no-fallthrough
+      case 'undefined':
+        return new Error()
+      case 'string':
+        return new Error(value)
+      default:
+        return new Error(String(value))
+    }
+  } catch {
+    // Hostile values (a throwing `message`/`name` getter, a Symbol
+    // `message`, a Proxy trap, ...) must not make the conversion itself
+    // throw: callers rely on toError never throwing so a task error
+    // stays an errored result instead of escaping the run.
+    return new Error()
   }
 }

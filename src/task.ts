@@ -18,6 +18,7 @@ import type {
   TimestampValue,
 } from './types'
 
+import { markHandledAndDetect } from './async'
 import { BenchEvent } from './event'
 import {
   assert,
@@ -25,9 +26,7 @@ import {
   computeStatistics,
   estimateResolution,
   isFnAsyncResource,
-  isPromiseLike,
   isValidSamples,
-  markHandled,
   medianAbsoluteDeviation,
   sortSamples,
   toError,
@@ -48,10 +47,7 @@ const hookNames = ['afterAll', 'beforeAll', 'beforeEach', 'afterEach'] as const
  * @param message - the assertion message
  */
 const assertSyncResult = (result: unknown, message: string): void => {
-  const isAsync = isPromiseLike(result)
-  if (isAsync) {
-    markHandled(result)
-  }
+  const isAsync = markHandledAndDetect(result)
   assert(!isAsync, message)
 }
 
@@ -677,8 +673,11 @@ export class Task extends EventTarget {
   }): void {
     // A suppressed abort listener can leave #aborted false even though
     // a signal aborted during the run; reconcile before publishing.
-    if (this.#signal?.aborted || this.#bench.signal?.aborted) {
-      this.#aborted = true
+    if (
+      !this.#aborted &&
+      (this.#signal?.aborted || this.#bench.signal?.aborted)
+    ) {
+      this.#onAbort()
     }
     if (isValidSamples(latencySamples)) {
       this.#runs = latencySamples.length
@@ -829,9 +828,7 @@ function getOverriddenDurationFromFnResult (
   const value = record.overriddenDuration
   if (typeof value !== 'number') {
     try {
-      if (isPromiseLike(value)) {
-        markHandled(value)
-      }
+      markHandledAndDetect(value)
     } catch {
       // Treat access errors as absence
     }
@@ -860,8 +857,8 @@ function getOverriddenIterationCostFromFnResult (
       return undefined
     }
     const value = record.overriddenIterationCost
-    if (typeof value !== 'number' && isPromiseLike(value)) {
-      markHandled(value)
+    if (typeof value !== 'number') {
+      markHandledAndDetect(value)
     }
     return isValidDuration(value) ? value : undefined
   } catch {

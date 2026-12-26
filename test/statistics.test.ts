@@ -1,13 +1,22 @@
 import { expect, test } from 'vitest'
 
 import { Bench } from '../src'
+import { asyncSleep } from './utils'
 
-test('statistics (sync)', () => {
+test.each(['async', 'sync'] as const)('statistics (%s)', async mode => {
   const bench = new Bench({ iterations: 32, time: 100 })
-  bench.add('foo', () => {
-    // noop
-  })
-  bench.runSync()
+  bench.add('foo', mode === 'async'
+    ? async () => {
+      await asyncSleep(0)
+    }
+    : () => {
+      // noop
+      })
+  if (mode === 'async') {
+    await bench.run()
+  } else {
+    bench.runSync()
+  }
 
   const fooTask = bench.getTask('foo')
   expect(fooTask).toBeDefined()
@@ -15,11 +24,12 @@ test('statistics (sync)', () => {
 
   expect(fooTask.result).toBeDefined()
 
+  expect(fooTask.result.runtime).toStrictEqual(bench.runtime)
+  expect(fooTask.result.runtimeVersion).toStrictEqual(bench.runtimeVersion)
+
   expect(fooTask.result.state).toBe('completed')
   if (fooTask.result.state !== 'completed') return
 
-  expect(fooTask.result.runtime).toStrictEqual(bench.runtime)
-  expect(fooTask.result.runtimeVersion).toStrictEqual(bench.runtimeVersion)
   expect(fooTask.result.totalTime).toBeTypeOf('number')
   expect(fooTask.result.period).toBeTypeOf('number')
   // latency statistics

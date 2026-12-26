@@ -31,6 +31,27 @@ test.each(['completed', 'errored', 'aborted'])(
   }
 )
 
+test('removes listeners when the caller mutates the signal array', async () => {
+  const controllers = [new AbortController(), new AbortController()]
+  const signals = controllers.map(controller => controller.signal)
+  const run = withConcurrency({
+    fn: async () => {
+      await Promise.resolve()
+      return 1
+    },
+    iterations: 1,
+    limit: 1,
+    signal: signals,
+  })
+
+  signals.length = 0
+
+  expect(await run).toEqual([1])
+  for (const controller of controllers) {
+    expect(getEventListeners(controller.signal, 'abort')).toEqual([])
+  }
+})
+
 test.each([0, 1])('does not add listeners when signal %i was aborted', async index => {
   const controllers = [new AbortController(), new AbortController()]
   controllers[index]?.abort()
@@ -161,6 +182,29 @@ test('stops after time limit even with unlimited iterations', async () => {
   const elapsed = hrtimeNow() - start
   expect(elapsed).toBeGreaterThanOrEqual(50)
   expect(calls).toBeGreaterThan(0)
+})
+
+test('stops scheduling when an abort listener is suppressed', async () => {
+  const controller = new AbortController()
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  let calls = 0
+
+  const results = await withConcurrency({
+    fn: async () => {
+      calls++
+      controller.abort()
+      await Promise.resolve()
+      return calls
+    },
+    iterations: 10,
+    limit: 1,
+    signal: controller.signal,
+  })
+
+  expect(calls).toBe(1)
+  expect(results).toEqual([])
 })
 
 test('aborts cleanly when signal is triggered', async () => {

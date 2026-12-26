@@ -52,3 +52,48 @@ export const asyncSleep = (ms: number): Promise<void> => {
  */
 export const toSortedSamples = (samples: Samples): SortedSamples =>
   [...samples].sort(sortFn) as SortedSamples
+
+// Integration exception: unhandled rejections and uncaught exceptions are
+// detected by the runtime itself, so tests observe those platform channels.
+// Turns are drained through the real task queue; no duration is guessed and
+// no channel is faked.
+export const flushTurns = (turns: number): Promise<void> =>
+  new Promise((resolve) => {
+    let remaining = turns
+    const turn = (): void => {
+      if (--remaining === 0) resolve()
+      else setTimeout(turn, 0)
+    }
+    setTimeout(turn, 0)
+  })
+
+/**
+ * Listens for unhandled rejections and uncaught exceptions on the current
+ * runtime.
+ * @returns the collected rejection reasons and exceptions and a function to
+ *   stop listening
+ */
+export function listenToUnhandledEvents (): {
+  exceptions: unknown[]
+  reasons: unknown[]
+  stop: () => void
+} {
+  const reasons: unknown[] = []
+  const exceptions: unknown[] = []
+  const onRejection = (reason: unknown): void => {
+    reasons.push(reason)
+  }
+  const onException = (error: unknown): void => {
+    exceptions.push(error)
+  }
+  process.on('unhandledRejection', onRejection)
+  process.on('uncaughtException', onException)
+  return {
+    exceptions,
+    reasons,
+    stop: () => {
+      process.off('unhandledRejection', onRejection)
+      process.off('uncaughtException', onException)
+    },
+  }
+}

@@ -73,13 +73,18 @@ export const withConcurrency = async <R>(
 
   let isRunning = true
   const onAbort = () => (isRunning = false)
-  const signals = Array.isArray(signal) ? signal : signal ? [signal] : []
+  const signals = Array.isArray(signal) ? [...signal] : signal ? [signal] : []
 
   // Skip provider access on cancellation, and recheck in case the getter aborts.
-  const isAborted = () => signals.some(signal => signal.aborted)
-  if (isAborted()) return []
+  const isAborted = () =>
+    signals.length > 0 && signals.some(signal => signal.aborted)
+  const canContinue = () => {
+    isRunning = isRunning && !isAborted()
+    return isRunning
+  }
+  if (!canContinue()) return []
   const timestampFn = timestampProvider.fn
-  if (isAborted()) return []
+  if (!canContinue()) return []
 
   // Reject values that would silently run a different number of
   // iterations than requested or stall the counter (finite values
@@ -119,20 +124,23 @@ export const withConcurrency = async <R>(
   const hasIterationsLimit = iterations > 0
   let targetTime: TimestampValue = 0
 
-  // Reduce checks based on provided limits to avoid tainting the benchmark results
-  const doNext: () => boolean = hasIterationsLimit
-    ? hasTimeLimit
-      ? () =>
-          isRunning &&
-          nextIndex++ < iterations &&
-          (timestampFn() < targetTime || (isRunning = false))
-      : () => isRunning && nextIndex++ < iterations
-    : hasTimeLimit
-      ? () => isRunning && (timestampFn() < targetTime || (isRunning = false))
-      : () => isRunning
+  // Recheck abort state on every scheduling step so a suppressed listener
+  // cannot keep launching iterations.
+  const doNext = () => {
+    if (!canContinue() || (hasIterationsLimit && nextIndex++ >= iterations)) {
+      return false
+    }
+    if (!hasTimeLimit) return true
+
+    const now = timestampFn()
+    if (canContinue() && now < targetTime) return true
+
+    isRunning = false
+    return false
+  }
 
   const pushResult = (r: R) => {
-    isRunning && results.push(r)
+    canContinue() && results.push(r)
   }
   const pushError = (e: unknown) => {
     errors.push(toError(e))

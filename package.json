@@ -66,7 +66,7 @@
     "changelogithub": "15.0.5",
     "clean-publish": "7.1.0",
     "eslint": "10.17.0",
-    "eslint-plugin-jsdoc": "65.9.1",
+    "eslint-plugin-jsdoc": "65.9.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "nano-staged": "1.0.2",
     "neostandard": "0.14.2",

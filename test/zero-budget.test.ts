@@ -180,12 +180,17 @@ test('a mid-run sequential abort with a suppressed listener still dispatches abo
     time: 0,
     warmup: false,
   })
-  const task = bench.add('sample', () => {
+  bench.add('sample', () => {
     calls++
     if (calls === 1) {
       controller.abort()
     }
   }, { async: false })
+  // `bench.add` returns the Bench; listen on the Task itself so this
+  // pins the task-level dispatch, not the bench relay.
+  const task = bench.getTask('sample')
+  expect(task).toBeDefined()
+  if (!task) return
   task.addEventListener('abort', () => events.push('abort'))
   task.addEventListener('complete', () => events.push('complete'))
 
@@ -195,6 +200,50 @@ test('a mid-run sequential abort with a suppressed listener still dispatches abo
   expect(executed?.result.state).toBe('aborted-with-statistics')
   expect(events.filter(event => event === 'abort')).toHaveLength(1)
   expect(events.indexOf('abort')).toBeLessThan(events.indexOf('complete'))
+})
+
+test('an aborted setup does not read the budgets', () => {
+  const controller = new AbortController()
+  let afterAll = 0
+  const bench = new Bench({
+    // A hostile budget must not be converted once the signal aborted:
+    // cancellation wins, the result stays `aborted`.
+    iterations: Symbol('hostile') as unknown as number,
+    setup: () => {
+      controller.abort()
+    },
+    signal: controller.signal,
+    throws: true,
+    time: 1,
+    warmup: false,
+  })
+  bench.add('s', () => 1, {
+    afterAll: () => {
+      afterAll++
+    },
+    async: false,
+  })
+
+  const [executed] = bench.runSync()
+
+  expect(executed?.result.state).toBe('aborted')
+  expect(afterAll).toBe(1)
+})
+
+test('rejects a non-numeric time budget in task mode', async () => {
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 3,
+    threshold: 1,
+    throws: true,
+    time: '2' as unknown as number,
+    warmup: false,
+  })
+  bench.add('s', () => 1, { async: false })
+
+  // Task-concurrent mode validates budgets up front: an invalid budget
+  // rejects the run instead of silently disabling the time limit.
+  await expect(bench.run()).rejects.toThrow(/`time` must be a non-negative number/)
 })
 
 test.each(['run', 'runSync'] as const)(

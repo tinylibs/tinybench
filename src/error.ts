@@ -46,6 +46,12 @@ export const assert = (condition: boolean, message: string): void => {
  */
 export const toError = (value: unknown): Error => {
   try {
+    // `new Error(string)` converts per spec (ToString identity); routing
+    // strings through the replaceable `globalThis.String` would let a
+    // modified host change thrown-string messages.
+    if (typeof value === 'string') {
+      return new Error(value)
+    }
     switch (typeof value) {
       case 'function':
         return new Error(value.name)

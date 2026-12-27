@@ -21,6 +21,23 @@ test('toError - string', () => {
   expect(toError('test error').message).toBe('test error')
 })
 
+test('toError - string message does not depend on a replaced globalThis.String', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'String')
+  Object.defineProperty(globalThis, 'String', {
+    configurable: true,
+    enumerable: false,
+    value: () => 'replaced',
+    writable: true,
+  })
+  try {
+    expect(toError('boom').message).toBe('boom')
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(globalThis, 'String', descriptor)
+    }
+  }
+})
+
 test('toError - object with message', () => {
   expect(toError({ message: 'test error' })).toBeInstanceOf(Error)
   expect(toError({ message: 'test error' }).message).toBe('test error')

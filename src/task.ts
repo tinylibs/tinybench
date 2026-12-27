@@ -52,21 +52,25 @@ const assertSyncResult = (result: unknown, message: string): void => {
 }
 
 /**
- * Validates the sequential budget contract: both budgets must be
- * non-negative numbers (`Infinity` is allowed). `NaN` and negative
- * values are rejected instead of being silently coerced. A zero time
- * budget disables the time predicate and a zero iteration budget is
- * only a minimum of zero, except that a `run` phase always collects
+ * Validates the budget contract: both budgets must be non-negative
+ * numbers; `NaN` and negative values are rejected instead of being
+ * silently coerced. Sequential modes additionally require finite
+ * budgets — `Infinity` is only supported by `concurrency: 'task'`
+ * (an infinite iteration budget requires a finite `threshold`). A zero
+ * time budget disables the time predicate and a zero iteration budget
+ * is only a minimum of zero, except that a `run` phase always collects
  * at least one sample (see `#benchmark`); a zero-budget warmup is a
  * no-op.
  * @param mode - 'run' | 'warmup'
  * @param time - the time budget in milliseconds
  * @param iterations - the iteration budget
+ * @param sequential - whether the budgets feed a sequential loop
  */
 const assertValidBudgets = (
   mode: HookMode,
   time: number,
-  iterations: number
+  iterations: number,
+  sequential: boolean
 ): void => {
   assert(
     time >= 0,
@@ -76,6 +80,16 @@ const assertValidBudgets = (
     iterations >= 0,
     `\`${mode === 'warmup' ? 'warmupIterations' : 'iterations'}\` must be a non-negative number`
   )
+  if (sequential) {
+    assert(
+      Number.isFinite(time),
+      `\`${mode === 'warmup' ? 'warmupTime' : 'time'}\` must be finite in sequential modes`
+    )
+    assert(
+      Number.isFinite(iterations),
+      `\`${mode === 'warmup' ? 'warmupIterations' : 'iterations'}\` must be finite in sequential modes`
+    )
+  }
 }
 
 /**
@@ -449,7 +463,7 @@ export class Task extends EventTarget {
         // Cancellation wins over budget validation, matching the
         // task-concurrent path.
         if (!this.#syncAborted()) {
-          assertValidBudgets(mode, time, iterations)
+          assertValidBudgets(mode, time, iterations, sequential)
         }
         if (!sequential) {
           await withConcurrency({
@@ -555,7 +569,7 @@ export class Task extends EventTarget {
 
       try {
         if (!this.#syncAborted()) {
-          assertValidBudgets(mode, time, iterations)
+          assertValidBudgets(mode, time, iterations, true)
         }
         while (
           // eslint-disable-next-line no-unmodified-loop-condition

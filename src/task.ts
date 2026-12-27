@@ -57,10 +57,10 @@ const assertSyncResult = (result: unknown, message: string): void => {
  * silently coerced. Sequential modes additionally require finite
  * budgets — `Infinity` is only supported by `concurrency: 'task'`
  * (an infinite iteration budget requires a finite `threshold`). A zero
- * time budget disables the time predicate and a zero iteration budget
- * is only a minimum of zero, except that a `run` phase always collects
- * at least one sample (see `#benchmark`); a zero-budget warmup is a
- * no-op.
+ * time budget disables
+ * the time predicate and a zero iteration budget is only a minimum of
+ * zero, except that a `run` phase always collects at least one sample
+ * (see `#benchmark`); a zero-budget warmup is a no-op.
  * @param mode - 'run' | 'warmup'
  * @param time - the time budget in milliseconds
  * @param iterations - the iteration budget
@@ -563,14 +563,14 @@ export class Task extends EventTarget {
         }
       }
 
-      // See #benchmark for the budget contract.
-      const minimumIterations =
-        mode === 'run' ? Math.max(iterations, 1) : iterations
-
       try {
         if (!this.#syncAborted()) {
           assertValidBudgets(mode, time, iterations, true)
         }
+        // See #benchmark for the budget contract. Computed inside the
+        // `try` so a hostile `valueOf` cannot skip the `afterAll` hooks.
+        const minimumIterations =
+          mode === 'run' ? Math.max(iterations, 1) : iterations
         while (
           // eslint-disable-next-line no-unmodified-loop-condition
           ((time > 0 && totalTime < time) ||

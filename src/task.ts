@@ -483,13 +483,14 @@ export class Task extends EventTarget {
           // A signal listener may have suppressed our abort listener.
           this.#syncAborted()
           this.#runs = samples.length
-        } else {
+        } else if (!this.#aborted) {
           // A run must collect at least one sample: with both budgets
           // at zero no iteration would run and the result would stay
           // `started` after `complete`. A zero-budget warmup remains a
           // no-op. The time predicate only applies to a positive time
           // budget, so a negative sample from a decreasing clock
-          // cannot reactivate a disabled (`time: 0`) budget.
+          // cannot reactivate a disabled (`time: 0`) budget. When the
+          // signal is already aborted, no budget is read at all.
           const minimumIterations =
             mode === 'run' ? Math.max(iterations, 1) : iterations
           while (
@@ -564,20 +565,22 @@ export class Task extends EventTarget {
       }
 
       try {
+        // Cancellation wins: when aborted, no budget is read at all, so
+        // a hostile value cannot turn the abort into an error. The
+        // computation stays inside the `try` so a hostile `valueOf`
+        // cannot skip the `afterAll` hooks (see #benchmark).
         if (!this.#syncAborted()) {
           assertValidBudgets(mode, time, iterations, true)
-        }
-        // See #benchmark for the budget contract. Computed inside the
-        // `try` so a hostile `valueOf` cannot skip the `afterAll` hooks.
-        const minimumIterations =
-          mode === 'run' ? Math.max(iterations, 1) : iterations
-        while (
-          // eslint-disable-next-line no-unmodified-loop-condition
-          ((time > 0 && totalTime < time) ||
-            samples.length < minimumIterations) &&
-          !this.#syncAborted()
-        ) {
-          benchmarkTask()
+          const minimumIterations =
+            mode === 'run' ? Math.max(iterations, 1) : iterations
+          while (
+            // eslint-disable-next-line no-unmodified-loop-condition
+            ((time > 0 && totalTime < time) ||
+              samples.length < minimumIterations) &&
+            !this.#syncAborted()
+          ) {
+            benchmarkTask()
+          }
         }
       } finally {
         if (this.#fnOpts.afterAll) {

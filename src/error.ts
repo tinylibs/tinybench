@@ -46,9 +46,8 @@ export const assert = (condition: boolean, message: string): void => {
  */
 export const toError = (value: unknown): Error => {
   try {
-    // `new Error(string)` converts per spec (ToString identity); routing
-    // strings through the replaceable `globalThis.String` would let a
-    // modified host change thrown-string messages.
+    // Convert strings directly: `new Error(string)` is ToString identity,
+    // while `String(value)` depends on the replaceable `globalThis.String`.
     if (typeof value === 'string') {
       return new Error(value)
     }
@@ -68,10 +67,8 @@ export const toError = (value: unknown): Error => {
         return new Error(String(value))
     }
   } catch {
-    // Hostile values (a throwing `message`/`name` getter, a Symbol
-    // `message`, a Proxy trap, ...) must not make the conversion itself
-    // throw: callers rely on toError never throwing so a task error
-    // stays an errored result instead of escaping the run.
+    // Callers rely on this never throwing: a hostile value must stay an
+    // errored result instead of escaping the run.
     return new Error()
   }
 }

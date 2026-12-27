@@ -164,6 +164,39 @@ test.each(['run', 'runSync'] as const)(
   }
 )
 
+test('a mid-run sequential abort with a suppressed listener still dispatches abort once', () => {
+  const controller = new AbortController()
+  // Registered before the task's own abort listener, so this
+  // suppresses it and the reconciliation must dispatch instead.
+  controller.signal.addEventListener('abort', event => {
+    event.stopImmediatePropagation()
+  })
+  const events: string[] = []
+  let calls = 0
+  const bench = new Bench({
+    iterations: 3,
+    signal: controller.signal,
+    throws: true,
+    time: 0,
+    warmup: false,
+  })
+  const task = bench.add('sample', () => {
+    calls++
+    if (calls === 1) {
+      controller.abort()
+    }
+  }, { async: false })
+  task.addEventListener('abort', () => events.push('abort'))
+  task.addEventListener('complete', () => events.push('complete'))
+
+  const [executed] = bench.runSync()
+
+  expect(calls).toBe(1)
+  expect(executed?.result.state).toBe('aborted-with-statistics')
+  expect(events.filter(event => event === 'abort')).toHaveLength(1)
+  expect(events.indexOf('abort')).toBeLessThan(events.indexOf('complete'))
+})
+
 test.each(['run', 'runSync'] as const)(
   'a negative sample does not reactivate a disabled time budget (%s)',
   async mode => {

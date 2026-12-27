@@ -308,8 +308,9 @@ export interface BenchOptions {
    * Warmup iteration limit. {@link Task.warmup} uses the mode-dependent
    * semantics of {@link iterations}; {@link Task.warmupSync} always treats
    * this as a minimum. Must be a non-negative number; `NaN` and negative
-   * values are rejected. Zero together with `warmupTime: 0` makes warmup
-   * a no-op (unlike a run, warmup collects no fallback sample).
+   * values are rejected. In sequential modes, zero together with
+   * `warmupTime: 0` makes warmup a no-op (unlike a run, warmup collects
+   * no fallback sample).
    * In async {@link Task.warmup} with `concurrency: 'task'` it must be a
    * non-negative safe integer or `Infinity`. An infinite value requires a
    * finite `threshold`. {@link Task.warmupSync} applies only the

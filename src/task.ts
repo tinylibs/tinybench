@@ -52,6 +52,47 @@ const assertSyncResult = (result: unknown, message: string): void => {
 }
 
 /**
+ * Validates the budget contract: both budgets must be non-negative
+ * numbers; `NaN` and negative values are rejected instead of being
+ * silently coerced. Sequential modes additionally require finite
+ * budgets — `Infinity` is only supported by `concurrency: 'task'`
+ * (an infinite iteration budget requires a finite `threshold`). A zero
+ * time budget disables
+ * the time predicate and a zero iteration budget is only a minimum of
+ * zero, except that a `run` phase always collects at least one sample
+ * (see `#benchmark`); a zero-budget warmup is a no-op.
+ * @param mode - 'run' | 'warmup'
+ * @param time - the time budget in milliseconds
+ * @param iterations - the iteration budget
+ * @param sequential - whether the budgets feed a sequential loop
+ */
+const assertValidBudgets = (
+  mode: HookMode,
+  time: number,
+  iterations: number,
+  sequential: boolean
+): void => {
+  assert(
+    typeof time === 'number' && time >= 0,
+    `\`${mode === 'warmup' ? 'warmupTime' : 'time'}\` must be a non-negative number`
+  )
+  assert(
+    typeof iterations === 'number' && iterations >= 0,
+    `\`${mode === 'warmup' ? 'warmupIterations' : 'iterations'}\` must be a non-negative number`
+  )
+  if (sequential) {
+    assert(
+      Number.isFinite(time),
+      `\`${mode === 'warmup' ? 'warmupTime' : 'time'}\` must be finite in sequential modes`
+    )
+    assert(
+      Number.isFinite(iterations),
+      `\`${mode === 'warmup' ? 'warmupIterations' : 'iterations'}\` must be finite in sequential modes`
+    )
+  }
+}
+
+/**
  * Task states that can be aborted.
  */
 const abortableStates = ['not-started', 'started'] as const
@@ -419,6 +460,11 @@ export class Task extends EventTarget {
       }
 
       try {
+        // Cancellation wins over budget validation, matching the
+        // task-concurrent path.
+        if (!this.#syncAborted()) {
+          assertValidBudgets(mode, time, iterations, sequential)
+        }
         if (!sequential) {
           await withConcurrency({
             fn: benchmarkTask,
@@ -435,18 +481,23 @@ export class Task extends EventTarget {
             timestampProvider: this.#timestampProvider,
           })
           // A signal listener may have suppressed our abort listener.
-          if (
-            !this.#aborted &&
-            (this.#signal?.aborted || this.#bench.signal?.aborted)
-          ) {
-            this.#onAbort()
-          }
+          this.#syncAborted()
           this.#runs = samples.length
-        } else {
+        } else if (!this.#aborted) {
+          // A run must collect at least one sample: with both budgets
+          // at zero no iteration would run and the result would stay
+          // `started` after `complete`. A zero-budget warmup remains a
+          // no-op. The time predicate only applies to a positive time
+          // budget, so a negative sample from a decreasing clock
+          // cannot reactivate a disabled (`time: 0`) budget. When the
+          // signal is already aborted, no budget is read at all.
+          const minimumIterations =
+            mode === 'run' ? Math.max(iterations, 1) : iterations
           while (
             // eslint-disable-next-line no-unmodified-loop-condition
-            (totalTime < time || samples.length < iterations) &&
-            !this.#aborted
+            ((time > 0 && totalTime < time) ||
+              samples.length < minimumIterations) &&
+            !this.#syncAborted()
           ) {
             await benchmarkTask()
           }
@@ -514,12 +565,22 @@ export class Task extends EventTarget {
       }
 
       try {
-        while (
-          // eslint-disable-next-line no-unmodified-loop-condition
-          (totalTime < time || samples.length < iterations) &&
-          !this.#aborted
-        ) {
-          benchmarkTask()
+        // Cancellation wins: when aborted, no budget is read at all, so
+        // a hostile value cannot turn the abort into an error. The
+        // computation stays inside the `try` so a hostile `valueOf`
+        // cannot skip the `afterAll` hooks (see #benchmark).
+        if (!this.#syncAborted()) {
+          assertValidBudgets(mode, time, iterations, true)
+          const minimumIterations =
+            mode === 'run' ? Math.max(iterations, 1) : iterations
+          while (
+            // eslint-disable-next-line no-unmodified-loop-condition
+            ((time > 0 && totalTime < time) ||
+              samples.length < minimumIterations) &&
+            !this.#syncAborted()
+          ) {
+            benchmarkTask()
+          }
         }
       } finally {
         if (this.#fnOpts.afterAll) {
@@ -673,12 +734,7 @@ export class Task extends EventTarget {
   }): void {
     // A suppressed abort listener can leave #aborted false even though
     // a signal aborted during the run; reconcile before publishing.
-    if (
-      !this.#aborted &&
-      (this.#signal?.aborted || this.#bench.signal?.aborted)
-    ) {
-      this.#onAbort()
-    }
+    this.#syncAborted()
     if (isValidSamples(latencySamples)) {
       this.#runs = latencySamples.length
 
@@ -797,6 +853,24 @@ export class Task extends EventTarget {
     this.#bench.dispatchEvent(ev)
     // cycle and complete are equal in Task
     this.dispatchEvent(new BenchEvent('complete', this))
+  }
+
+  /**
+   * Reconciles the cached aborted flag with the actual signal flags.
+   * A listener registered before ours may have suppressed the abort
+   * event with `stopImmediatePropagation()`, leaving `#aborted` false
+   * even though a signal has aborted.
+   * @returns whether the task is aborted
+   */
+  #syncAborted (): boolean {
+    if (
+      !this.#aborted &&
+      (this.#signal?.aborted || this.#bench.signal?.aborted)
+    ) {
+      // Dispatch on the flip so a suppressed listener cannot lose the event.
+      this.#onAbort()
+    }
+    return this.#aborted
   }
 }
 

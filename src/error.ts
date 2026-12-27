@@ -40,24 +40,33 @@ export const assert = (condition: boolean, message: string): void => {
 /**
  * Thrown errors can be of any type. This function converts any value to an Error object.
  * @param value - value to convert to Error
- * @returns the converted Error
+ * @returns an Error — never throws; hostile values fall back to an empty Error
  */
 export const toError = (value: unknown): Error => {
-  switch (typeof value) {
-    case 'function':
-      return new Error(value.name)
-    case 'object':
-      if (value !== null) {
-        return value instanceof Error
-          ? value
-          : new Error((value as { message?: string }).message ?? '')
-      }
-    // eslint-disable-next-line no-fallthrough
-    case 'undefined':
-      return new Error()
-    case 'string':
+  try {
+    // Convert strings directly: `new Error(string)` is ToString identity,
+    // while `String(value)` depends on the replaceable `globalThis.String`.
+    if (typeof value === 'string') {
       return new Error(value)
-    default:
-      return new Error(String(value))
+    }
+    switch (typeof value) {
+      case 'function':
+        return new Error(value.name)
+      case 'object':
+        if (value !== null) {
+          return value instanceof Error
+            ? value
+            : new Error((value as { message?: string }).message ?? '')
+        }
+      // eslint-disable-next-line no-fallthrough
+      case 'undefined':
+        return new Error()
+      default:
+        return new Error(String(value))
+    }
+  } catch {
+    // Callers rely on this never throwing: a hostile value must stay an
+    // errored result instead of escaping the run.
+    return new Error()
   }
 }

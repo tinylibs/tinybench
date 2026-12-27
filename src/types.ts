@@ -310,10 +310,10 @@ export interface BenchOptions {
    * this as a minimum. Must be a non-negative number; `NaN` and negative
    * values are rejected. In sequential modes, zero together with
    * `warmupTime: 0` makes warmup a no-op (unlike a run, warmup collects
-   * no fallback sample).
+   * no fallback sample): no task call, but its hooks still run.
    * In async {@link Task.warmup} with `concurrency: 'task'` it must be a
    * non-negative safe integer or `Infinity`. An infinite value requires a
-   * finite `threshold`. {@link Task.warmupSync} applies only the
+   * finite `threshold`. {@link Task.warmupSync} applies only the finite,
    * non-negative-number validation, not the safe-integer one.
    * @default 16
    */

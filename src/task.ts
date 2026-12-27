@@ -467,12 +467,7 @@ export class Task extends EventTarget {
             timestampProvider: this.#timestampProvider,
           })
           // A signal listener may have suppressed our abort listener.
-          if (
-            !this.#aborted &&
-            (this.#signal?.aborted || this.#bench.signal?.aborted)
-          ) {
-            this.#onAbort()
-          }
+          this.#syncAborted()
           this.#runs = samples.length
         } else {
           // A run must collect at least one sample: with both budgets
@@ -722,12 +717,7 @@ export class Task extends EventTarget {
   }): void {
     // A suppressed abort listener can leave #aborted false even though
     // a signal aborted during the run; reconcile before publishing.
-    if (
-      !this.#aborted &&
-      (this.#signal?.aborted || this.#bench.signal?.aborted)
-    ) {
-      this.#onAbort()
-    }
+    this.#syncAborted()
     if (isValidSamples(latencySamples)) {
       this.#runs = latencySamples.length
 
@@ -860,7 +850,8 @@ export class Task extends EventTarget {
       !this.#aborted &&
       (this.#signal?.aborted || this.#bench.signal?.aborted)
     ) {
-      this.#aborted = true
+      // Dispatch on the flip so a suppressed listener cannot lose the event.
+      this.#onAbort()
     }
     return this.#aborted
   }

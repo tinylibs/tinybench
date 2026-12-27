@@ -73,11 +73,11 @@ const assertValidBudgets = (
   sequential: boolean
 ): void => {
   assert(
-    time >= 0,
+    typeof time === 'number' && time >= 0,
     `\`${mode === 'warmup' ? 'warmupTime' : 'time'}\` must be a non-negative number`
   )
   assert(
-    iterations >= 0,
+    typeof iterations === 'number' && iterations >= 0,
     `\`${mode === 'warmup' ? 'warmupIterations' : 'iterations'}\` must be a non-negative number`
   )
   if (sequential) {

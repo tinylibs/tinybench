@@ -42,7 +42,7 @@ export const assert = (condition: boolean, message: string): void => {
 /**
  * Thrown errors can be of any type. This function converts any value to an Error object.
  * @param value - value to convert to Error
- * @returns the converted Error
+ * @returns an Error — never throws; hostile values fall back to an empty Error
  */
 export const toError = (value: unknown): Error => {
   try {

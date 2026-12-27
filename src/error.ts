@@ -1,17 +1,15 @@
+import { runtime, runtimeVersion } from './runtime'
+
 // Bun below 1.4 aborts natively in Error.captureStackTrace when the
 // stackTraceLimit property was deleted or assigned and then restored:
 // errors created in that state lack a materialized stack, and the native
 // capture terminates the process. Probe for the stack only inside that
 // window, after the limit checks — the lookup is free on V8 but formats
 // the stack eagerly on Bun's JSC, running a custom Error.prepareStackTrace
-// before trimming. Detection mirrors detectRuntime: `Bun.version` first,
-// `process.versions.bun` as fallback (`process` can be removed).
-const globals = globalThis as Record<string, unknown>
-const bunVersion =
-  (globals.Bun as undefined | { version?: string })?.version ??
-  (globals.process as undefined | { versions?: Record<string, string> })
-    ?.versions?.bun
-const needsStackProbe = /^1\.[0-3]\./.test(bunVersion ?? '')
+// before trimming. Shared runtime detection keeps the Bun version fallback
+// aligned with the rest of the package.
+const needsStackProbe =
+  runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
 
 /**
  * Throws an error if the condition is false.

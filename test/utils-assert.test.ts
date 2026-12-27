@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, test } from 'vitest'
 
@@ -198,31 +201,56 @@ test('assert - preserves assertion error when Error.stackTraceLimit getter throw
   expect((caught as Error).message).toBe('original assertion error')
 })
 
-const errorModuleUrl = `data:text/javascript;base64,${Buffer.from(
-  transpileModule(
-    readFileSync(new URL('../src/error.ts', import.meta.url), 'utf8'),
-    {
-      compilerOptions: {
-        module: ModuleKind.ESNext,
-        target: ScriptTarget.ESNext,
-      },
-    }
-  ).outputText,
-  'utf8'
-).toString('base64')}`
+const transpile = (path: URL): string =>
+  transpileModule(readFileSync(path, 'utf8'), {
+    compilerOptions: {
+      module: ModuleKind.ESNext,
+      target: ScriptTarget.ESNext,
+    },
+  }).outputText
 
-const runAssertInSubprocess = (setup: string, message: string): string => {
+// Bun 1.2.x rejects nested `data:` module URLs above a few kilobytes with
+// NameTooLong. Transpiled sources go into flat temporary modules instead, so
+// every import stays a short relative path on all supported runtimes.
+const sandboxDir = mkdtempSync(join(tmpdir(), 'tinybench-assert-'))
+const writeModule = (name: string, source: string): string => {
+  const path = join(sandboxDir, `${name}.mjs`)
+  writeFileSync(path, source, 'utf8')
+  // Windows absolute paths are not valid ESM specifiers; all runtimes accept
+  // the equivalent `file://` URL.
+  return pathToFileURL(path).href
+}
+const cleanupSandbox = (): void => {
+  rmSync(sandboxDir, { force: true, recursive: true })
+}
+process.once('exit', cleanupSandbox)
+
+const errorSource = transpile(new URL('../src/error.ts', import.meta.url)).replace(
+  /from ['"]\.\/runtime['"]/,
+  "from './runtime.mjs'"
+)
+writeModule('runtime', transpile(new URL('../src/runtime.ts', import.meta.url)))
+const errorModulePath = writeModule('error', errorSource)
+writeModule(
+  'legacy-runtime',
+  `
+  import { detectRuntime } from './runtime.mjs';
+  const { runtime, version } = detectRuntime({
+    Bun: { version: '' },
+    process: { versions: { bun: '1.3.0' } },
+  });
+  export { runtime };
+  export const runtimeVersion = version;
+`
+)
+const legacyErrorModulePath = writeModule(
+  'legacy-error',
+  errorSource.replace('./runtime.mjs', './legacy-runtime.mjs')
+)
+
+const runInSubprocess = (script: string): string => {
   const isBun = 'Bun' in globalThis
   const isDeno = 'Deno' in globalThis
-  const script = `
-    import { assert } from ${JSON.stringify(errorModuleUrl)};
-    ${setup}
-    try {
-      assert(false, ${JSON.stringify(message)});
-    } catch (error) {
-      console.log(error instanceof Error ? error.message : String(error));
-    }
-  `
   const args = isDeno
     ? ['eval', script]
     : isBun
@@ -234,15 +262,45 @@ const runAssertInSubprocess = (setup: string, message: string): string => {
   }).trim()
 }
 
-test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
-  // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
-  const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
+const runAssertInSubprocess = (setup: string, message: string): string => {
+  const script = `
+    import { assert } from ${JSON.stringify(errorModulePath)};
+    ${setup}
+    try {
+      assert(false, ${JSON.stringify(message)});
+    } catch (error) {
+      console.log(error instanceof Error ? error.message : String(error));
+    }
+  `
+  return runInSubprocess(script)
+}
+
+test('assert - uses the shared Bun version fallback', () => {
+  const script = `
+    const { assert } = await import(${JSON.stringify(legacyErrorModulePath)});
+    let probes = 0;
+    Object.hasOwn = () => {
+      probes++;
+      return true;
+    };
+    Error.stackTraceLimit = 10;
+    Error.captureStackTrace = () => {};
+    try {
+      assert(false, 'shared runtime fallback');
+    } catch {}
+    console.log(String(probes));
+  `
+  expect(runInSubprocess(script)).toBe('1')
+})
+
+const capturePrepareStackTrace = (
+  run: (calls: (string | undefined)[]) => void
+): (string | undefined)[] => {
   const prepareDesc = Object.getOwnPropertyDescriptor(
     Error,
     'prepareStackTrace'
   )
   const calls: (string | undefined)[] = []
-  let caught: unknown
   try {
     Error.prepareStackTrace = (_error, stack) => {
       calls.push(stack[0]?.getFunctionName() ?? undefined)
@@ -250,6 +308,18 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
         .map(frame => frame.getFunctionName() ?? '<anonymous>')
         .join('\n')
     }
+    run(calls)
+    return calls
+  } finally {
+    restoreErrorProperty('prepareStackTrace', prepareDesc)
+  }
+}
+
+test('assert - does not trigger Error.prepareStackTrace before trimming', () => {
+  // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
+  const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
+  let caught: unknown
+  const calls = capturePrepareStackTrace(calls => {
     const prepareCaller = (): void => {
       assert(false, 'prepareStackTrace test')
     }
@@ -264,11 +334,8 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
     if (!isBunLegacy) {
       expect(calls).toEqual([])
     }
-    const stack = (caught as Error).stack
-    expect(stack).toBeDefined()
-  } finally {
-    restoreErrorProperty('prepareStackTrace', prepareDesc)
-  }
+    expect((caught as Error).stack).toBeDefined()
+  })
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('prepareStackTrace test')
@@ -283,74 +350,49 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
 test('assert - does not probe the stack when stackTraceLimit is invalid', () => {
   // The Bun below-1.4 probe runs after the limit checks: an invalid limit must
   // not trigger the eager formatter call.
-  const limitDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'stackTraceLimit'
-  )
-  const prepareDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'prepareStackTrace'
-  )
-  const calls: (string | undefined)[] = []
+  const limitDesc = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit')
   let caught: unknown
-  try {
-    Error.prepareStackTrace = (_error, stack) => {
-      calls.push(stack[0]?.getFunctionName() ?? undefined)
-      return stack
-        .map(frame => frame.getFunctionName() ?? '<anonymous>')
-        .join('\n')
-    }
-    Object.defineProperty(Error, 'stackTraceLimit', {
-      configurable: true,
-      value: -1,
-      writable: true,
-    })
-    const prepareCaller = (): void => {
-      assert(false, 'invalid limit test')
-    }
+  const calls = capturePrepareStackTrace(() => {
     try {
-      prepareCaller()
-    } catch (error) {
-      caught = error
+      Object.defineProperty(Error, 'stackTraceLimit', {
+        configurable: true,
+        value: -1,
+        writable: true,
+      })
+      const prepareCaller = (): void => {
+        assert(false, 'invalid limit test')
+      }
+      try {
+        prepareCaller()
+      } catch (error) {
+        caught = error
+      }
+    } finally {
+      restoreErrorProperty('stackTraceLimit', limitDesc)
     }
-    expect(calls).toEqual([])
-  } finally {
-    restoreErrorProperty('stackTraceLimit', limitDesc)
-    restoreErrorProperty('prepareStackTrace', prepareDesc)
-  }
+  })
 
   expect(caught).toBeInstanceOf(Error)
   expect((caught as Error).message).toBe('invalid limit test')
+  expect(calls).toEqual([])
 })
 
 test('assert - probes on Bun below 1.4 when the process global is absent', () => {
   // The probe gate must not depend on globalThis.process: user code can
   // remove it before import, while Bun.version stays available.
-  const isBun = 'Bun' in globalThis
-  const isDeno = 'Deno' in globalThis
   const script = `
     globalThis.process = undefined;
     const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
     Error.stackTraceLimit = undefined;
     if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);
-    const { assert } = await import(${JSON.stringify(errorModuleUrl)});
+    const { assert } = await import(${JSON.stringify(errorModulePath)});
     try {
       assert(false, 'no-process test');
     } catch (error) {
       console.log(error instanceof Error ? error.message : String(error));
     }
   `
-  const args = isDeno
-    ? ['eval', script]
-    : isBun
-      ? ['-e', script]
-      : ['--input-type=module', '-e', script]
-  expect(
-    execFileSync(process.execPath, args, {
-      encoding: 'utf8',
-      timeout: 10_000,
-    }).trim()
-  ).toBe('no-process test')
+  expect(runInSubprocess(script)).toBe('no-process test')
 })
 
 test.each([

@@ -1,18 +1,26 @@
 import { expect, test } from 'vitest'
 
 import { Bench, type Task } from '../src'
-import { sleep } from './utils'
+import { asyncSleep, sleep } from './utils'
 
-test('events order at task completion (sync)', () => {
+test.each(['async', 'sync'] as const)('events order at task completion (%s)', async mode => {
   const bench = new Bench({ iterations: 16, time: 100 })
 
   bench
-    .add('foo', () => {
-      sleep(25)
-    })
-    .add('bar', () => {
-      sleep(50)
-    })
+    .add('foo', mode === 'async'
+      ? async () => {
+        await asyncSleep(25)
+      }
+      : () => {
+          sleep(25)
+        })
+    .add('bar', mode === 'async'
+      ? async () => {
+        await asyncSleep(50)
+      }
+      : () => {
+          sleep(50)
+        })
 
   const events: string[] = []
 
@@ -35,7 +43,7 @@ test('events order at task completion (sync)', () => {
     expect(events).toStrictEqual(['foo-complete', 'bar-complete'])
   })
 
-  const tasks = bench.runSync() as [Task, Task]
+  const tasks = (mode === 'async' ? await bench.run() : bench.runSync()) as [Task, Task]
 
   expect(tasks.length).toBe(2)
   expect(tasks[0].name).toBe('foo')

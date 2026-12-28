@@ -99,7 +99,9 @@ export const getTimestampProviderByJSRuntime = (
   jsRuntime: JSRuntime = runtime
 ): TimestampProvider => {
   if (jsRuntime === 'bun') {
-    return bunNanosecondsTimestampProvider! // eslint-disable-line @typescript-eslint/no-non-null-assertion
+    // Runtime detection can report Bun from `process.versions.bun` without a
+    // `Bun` global, in which case there is no nanoseconds provider to return.
+    return bunNanosecondsTimestampProvider ?? performanceNowTimestampProvider
   }
   if (jsRuntime === 'deno') {
     return performanceNowTimestampProvider

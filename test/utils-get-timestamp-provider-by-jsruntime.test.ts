@@ -12,7 +12,10 @@ test('autoNowFn - deno', () => {
 
 test('autoNowFn - bun', () => {
   if (runtime !== 'bun') {
-    expect(getTimestampProviderByJSRuntime('bun')).toBe(undefined)
+    // Runtime detection can report Bun from `process.versions.bun` without a
+    // `Bun` global (for example in a vm context handed the host `process`),
+    // so the auto provider must fall back instead of returning undefined.
+    expect(getTimestampProviderByJSRuntime('bun').name).toBe('performanceNow')
   } else {
     expect(getTimestampProviderByJSRuntime('bun').name).toBe('bunNanoseconds')
   }

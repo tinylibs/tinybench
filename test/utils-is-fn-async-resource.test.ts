@@ -27,7 +27,7 @@ test('isFnAsyncResource function throws', () => {
     isFnAsyncResource(() => {
       throw new Error()
     })
-  ).toBe(false)
+  ).toBeUndefined()
 })
 
 test('isFnAsyncResource promise with error', () => {

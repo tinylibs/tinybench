@@ -127,8 +127,9 @@ synchronous task; to measure the synchronous cost of a function that returns a
 Detection happens when `add()` creates the task. The exploratory call is not a
 measured iteration, but it runs before `setup` and task hooks and can consume
 input or change mutable state; native `async` functions from the same realm are
-recognized without it. Set `async` explicitly for functions from another realm
-or with side effects (see
+recognized without it. If the exploratory call throws, the mode is decided from
+the first measured call (warmup or run) instead. Set `async` explicitly for
+functions from another realm or with side effects (see
 [Initializing and Resetting Data](#initializing-and-resetting-data)).
 
 ```ts

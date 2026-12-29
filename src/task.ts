@@ -26,6 +26,7 @@ import {
   computeStatistics,
   estimateResolution,
   isFnAsyncResource,
+  isPromiseLike,
   isValidSamples,
   medianAbsoluteDeviation,
   sortSamples,
@@ -189,10 +190,7 @@ export class Task extends EventTarget {
    */
   #aborted = false
 
-  /**
-   * The task asynchronous status
-   */
-  readonly #async: boolean
+  #async: boolean | undefined
 
   /**
    * The Bench instance reference
@@ -446,7 +444,7 @@ export class Task extends EventTarget {
             await this.#fnOpts.beforeEach.call(this, mode)
           }
 
-          const { iterationCost, overridden, taskTime } = this.#async
+          const { iterationCost, overridden, taskTime } = this.#async !== false
             ? await this.#measure(sequential)
             : this.#measureSync(sequential)
 
@@ -612,10 +610,13 @@ export class Task extends EventTarget {
   }> {
     const taskStart = this.#timestampFn() as unknown as number
     // eslint-disable-next-line no-useless-call
-    const fnResult = await this.#fn.call(this)
-    const taskTime = this.#timestampToMs(
-      (this.#timestampFn() as unknown as number) - taskStart
-    )
+    let fnResult = this.#async ? await this.#fn.call(this) : this.#fn.call(this)
+    if (this.#async === undefined) {
+      this.#async = isPromiseLike(fnResult)
+      if (this.#async) fnResult = await fnResult
+    }
+    const taskEnd = this.#timestampFn() as unknown as number
+    const taskTime = this.#timestampToMs(taskEnd - taskStart)
 
     const iterationCost = collectIterationCost
       ? getOverriddenIterationCostFromFnResult(fnResult)

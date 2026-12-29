@@ -130,9 +130,12 @@ const isAsyncFunction = (
 /**
  * Checks whether a function is an async function or returns a promise, considering runtime support for async syntax and promise return.
  * @param fn - the function to check
- * @returns whether the function is an async function or returns a promise
+ * @returns whether the function is an async function or returns a promise, or
+ *   `undefined` when the exploratory call throws before that can be determined
  */
-export const isFnAsyncResource = (fn: Fn | null | undefined): boolean => {
+export const isFnAsyncResource = (
+  fn: Fn | null | undefined
+): boolean | undefined => {
   if (fn == null) {
     return false
   }
@@ -143,6 +146,6 @@ export const isFnAsyncResource = (fn: Fn | null | undefined): boolean => {
     const fnCall = fn()
     return markHandledAndDetect(fnCall)
   } catch {
-    return false
+    return undefined
   }
 }

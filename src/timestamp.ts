@@ -60,24 +60,31 @@ export const hrtimeNowTimestampProvider: TimestampProvider = {
 }
 
 /**
+ * Returns the Bun.nanoseconds() based TimestampProvider.
+ * @param g - the global object to read `Bun` from
+ * @returns the provider, or undefined if Bun nanoseconds is unavailable
+ */
+const bunNanosecondsProvider = (
+  g: Record<string, unknown> = globalThis
+): TimestampProvider | undefined => {
+  const nanoseconds = (g as { Bun?: { nanoseconds?: NowFn } }).Bun?.nanoseconds
+
+  return nanoseconds
+    ? { fn: nanoseconds, fromMs: mToNs, name: 'bunNanoseconds', toMs: nToMs }
+    : undefined
+}
+
+/**
  * Returns the current timestamp in nanoseconds using `Bun.nanoseconds()`.
  * @returns the current timestamp in nanoseconds
  */
-export const bunNanoseconds = (globalThis as { Bun?: { nanoseconds: NowFn } })
-  .Bun?.nanoseconds
+export const bunNanoseconds = bunNanosecondsProvider()?.fn
 
 /**
  * The Bun.nanoseconds() based TimestampProvider, or undefined if Bun is not available.
  */
 export const bunNanosecondsTimestampProvider: TimestampProvider | undefined =
-  bunNanoseconds
-    ? {
-        fn: bunNanoseconds,
-        fromMs: mToNs,
-        name: 'bunNanoseconds',
-        toMs: nToMs,
-      }
-    : undefined
+  bunNanosecondsProvider()
 
 /**
  * Creates a custom TimestampProvider.
@@ -95,13 +102,20 @@ export function createCustomTimestampProvider (fn: NowFn): TimestampProvider {
   }
 }
 
+/**
+ * Returns the timestamp provider matching a runtime.
+ * @param jsRuntime - the runtime to resolve
+ * @param g - the global object to read `Bun` from
+ * @returns the matching TimestampProvider
+ */
 export const getTimestampProviderByJSRuntime = (
-  jsRuntime: JSRuntime = runtime
+  jsRuntime: JSRuntime = runtime,
+  g: Record<string, unknown> = globalThis
 ): TimestampProvider => {
   if (jsRuntime === 'bun') {
-    // Runtime detection can report Bun from `process.versions.bun` without a
-    // `Bun` global, in which case there is no nanoseconds provider to return.
-    return bunNanosecondsTimestampProvider ?? performanceNowTimestampProvider
+    return (
+      bunNanosecondsProvider(g) ?? performanceNowTimestampProvider
+    )
   }
   if (jsRuntime === 'deno') {
     return performanceNowTimestampProvider
@@ -122,7 +136,7 @@ export const getTimestampProvider = (value: unknown): TimestampProvider => {
           return getTimestampProviderByJSRuntime()
         case 'bunNanoseconds':
           return (
-            bunNanosecondsTimestampProvider ?? performanceNowTimestampProvider
+            bunNanosecondsProvider() ?? performanceNowTimestampProvider
           )
         case 'hrtimeNow':
           return hrtimeNowTimestampProvider

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { getTimestampProviderByJSRuntime, runtime } from '../src/utils'
+import { getTimestampProviderByJSRuntime } from '../src/utils'
 
 test('autoNowFn - node', () => {
   expect(getTimestampProviderByJSRuntime('node').name).toBe('hrtimeNow')
@@ -10,15 +10,26 @@ test('autoNowFn - deno', () => {
   expect(getTimestampProviderByJSRuntime('deno').name).toBe('performanceNow')
 })
 
-test('autoNowFn - bun', () => {
-  if (runtime !== 'bun') {
-    // Runtime detection can report Bun from `process.versions.bun` without a
-    // `Bun` global (for example in a vm context handed the host `process`),
-    // so the auto provider must fall back instead of returning undefined.
-    expect(getTimestampProviderByJSRuntime('bun').name).toBe('performanceNow')
-  } else {
-    expect(getTimestampProviderByJSRuntime('bun').name).toBe('bunNanoseconds')
-  }
+test('autoNowFn - bun uses Bun.nanoseconds', () => {
+  const provider = getTimestampProviderByJSRuntime('bun', {
+    Bun: { nanoseconds: () => 0 },
+  })
+
+  expect(provider.name).toBe('bunNanoseconds')
+  expect(provider.fn).toBeTypeOf('function')
+})
+
+test('autoNowFn - bun without a Bun global falls back', () => {
+  expect(getTimestampProviderByJSRuntime('bun', {}).name).toBe(
+    'performanceNow'
+  )
+})
+
+test('autoNowFn - default runtime returns a provider with callable time functions', () => {
+  const { fn, toMs } = getTimestampProviderByJSRuntime()
+
+  expect(typeof fn).toBe('function')
+  expect(typeof toMs).toBe('function')
 })
 
 test('autoNowFn - unknown runtime defaults to performance.now', () => {

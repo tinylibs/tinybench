@@ -263,9 +263,10 @@ export class Task extends EventTarget {
     this.#async = fnOpts.async ?? isFnAsyncResource(fn)
     this.#signal = fnOpts.signal
     this.#retainSamples = fnOpts.retainSamples ?? bench.retainSamples
-    this.#timestampProvider = bench.timestampProvider
-    this.#timestampFn = bench.timestampProvider.fn
-    this.#timestampToMs = bench.timestampProvider.toMs
+    const timestampProvider = bench.timestampProvider
+    this.#timestampProvider = timestampProvider
+    this.#timestampFn = timestampProvider.fn.bind(timestampProvider)
+    this.#timestampToMs = timestampProvider.toMs.bind(timestampProvider)
 
     for (const hookName of hookNames) {
       if (this.#fnOpts[hookName] != null) {

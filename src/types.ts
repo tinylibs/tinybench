@@ -409,7 +409,8 @@ export interface FnOptions {
 
   /**
    * Whether the provided task function is asynchronous, otherwise it is
-   * determined automatically.
+   * determined automatically. When the exploratory call made in `add()` throws,
+   * the mode is decided from the first measured call (warmup or run) instead.
    *
    * Measuring an async task awaits it inside the timed window, so each sample
    * includes one microtask-turn overhead that `subtractTimerOverhead` does not

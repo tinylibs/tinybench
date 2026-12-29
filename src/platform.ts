@@ -1,10 +1,4 @@
-import type {
-  GetPlatformMetricsOptions,
-  JSRuntime,
-  Machine,
-  OS,
-  PlatformMetrics,
-} from './types'
+import type { GetPlatformMetricsOptions, JSRuntime, Machine, OS, PlatformMetrics } from './types'
 
 import { runtime as jsRuntime } from './utils'
 
@@ -12,30 +6,41 @@ const loadNodeOS = async (jsRuntime: JSRuntime, g: typeof globalThis = globalThi
   return ['bun', 'deno', 'node'].includes(jsRuntime)
     ? await import('node:os')
     : {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        cpus: typeof g.navigator?.hardwareConcurrency === 'number'
-          ? () => {
-              return Array
-                .from(
-                  { length: (g.navigator as unknown as { hardwareConcurrency: number }).hardwareConcurrency },
+        cpus:
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          typeof g.navigator?.hardwareConcurrency === 'number'
+            ? () => {
+                return Array.from(
+                  {
+                    length: (g.navigator as unknown as { hardwareConcurrency: number })
+                      .hardwareConcurrency
+                  },
                   () => ({ model: 'unknown', speed: -1 })
                 )
-            }
-          : () => ([]),
+              }
+            : () => [],
         freemem: () => -1,
         getPriority: (): null | number => null,
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        machine: typeof g.navigator?.platform === 'string'
-          ? () => g.navigator.platform.split(' ')[1] ?? 'unknown'
-          : () => 'unknown',
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        platform: typeof g.navigator?.platform === 'string'
-          ? () => browserOSType(g.navigator.platform, g.navigator.userAgent)
-          : () => 'unknown',
+
+        machine:
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          typeof g.navigator?.platform === 'string'
+            ? () => browserMachine(g.navigator.platform, g.navigator.userAgent)
+            : () => 'unknown',
+
+        platform:
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          typeof g.navigator?.platform === 'string'
+            ? () => browserOSType(g.navigator.platform, g.navigator.userAgent)
+            : () => 'unknown',
         release: () => 'unknown',
-        totalmem: typeof (g as unknown as { navigator?: { deviceMemory: number } }).navigator?.deviceMemory === 'number'
-          ? () => (g as unknown as { navigator: { deviceMemory: number } }).navigator.deviceMemory * 2 ** 30
-          : () => -1,
+        totalmem:
+          typeof (g as unknown as { navigator?: { deviceMemory: number } }).navigator
+            ?.deviceMemory === 'number'
+            ? () =>
+                (g as unknown as { navigator: { deviceMemory: number } }).navigator.deviceMemory *
+                2 ** 30
+            : () => -1
       }
 }
 
@@ -49,8 +54,9 @@ const machineLookup: Record<Lowercase<string>, Machine> = {
   armv8l: 'arm',
   i386: 'ia32',
   i686: 'ia32',
+  win64: 'x64',
   x86: 'ia32',
-  x86_64: 'x64',
+  x86_64: 'x64'
 }
 
 /**
@@ -73,12 +79,18 @@ export function normalizeMachine (machine?: unknown): Machine {
 const osLookup: Record<Lowercase<string>, OS> = {
   // @ts-expect-error __proto__ makes the object null-prototyped and sets it in dictionary mode
   __proto__: null,
-  windows: 'win32',
+  ipad: 'darwin',
+  iphone: 'darwin',
+  ipod: 'darwin',
+  macintel: 'darwin',
+  macintosh: 'darwin',
+  windows: 'win32'
 }
 
 /**
  * Normalizes a raw OS token (e.g. from `os.platform()` or a browser
- * `navigator.platform`) to a canonical value; `windows` is mapped to `win32`,
+ * `navigator.platform`) to a canonical value. Only the leading platform token
+ * is read, so `'Windows NT'` maps to `win32` and `'MacIntel'` to `darwin`;
  * unknown tokens are lowercased and returned as-is, and non-string/empty input
  * yields `'unknown'`.
  * @param os - a value to normalize
@@ -88,7 +100,10 @@ export function normalizeOSType (os?: unknown): OS {
   if (typeof os !== 'string' || os.length === 0) {
     return 'unknown'
   }
-  const key = os.toLowerCase()
+  const key = os
+    .trim()
+    .toLowerCase()
+    .split(/[\s;,(]/)[0]
   return osLookup[key as Lowercase<string>] ?? (key as OS)
 }
 
@@ -125,6 +140,32 @@ function browserOSType (platform: string, userAgent = ''): OS {
   return normalizeOSType(platform)
 }
 
+const archToken = /(aarch64|arm64|armv7l|x86_64|win64|i686|ia32|arm|x64)/i
+
+/**
+ * Reads the CPU architecture from a browser `navigator.userAgent` and
+ * `navigator.platform`. Windows and Linux agents carry it (`Win64; x64`,
+ * `Linux x86_64`, `Linux armv8l`); Apple platforms report neither, so they
+ * resolve to `'unknown'` instead of leaking a platform word (`'nt'`,
+ * `'intel'`). An explicit `ARM`/`AArch64` token wins over the bare `ARM`
+ * marker, so an ARM Windows agent reports `arm64` and not `arm`.
+ * @param platform - the `navigator.platform` string
+ * @param userAgent - the `navigator.userAgent` string
+ * @returns normalized architecture
+ */
+function browserMachine (platform: string, userAgent = ''): Machine {
+  const explicit = /aarch64|arm64/i.exec(userAgent)
+  const token = explicit ?? archToken.exec(userAgent) ?? archToken.exec(platform)
+
+  if (token) {
+    return normalizeMachine(token[0])
+  }
+  if (/android/i.test(userAgent) || platform.toLowerCase().startsWith('android')) {
+    return 'arm'
+  }
+  return 'unknown'
+}
+
 let cachedPlatformMetrics: null | PlatformMetrics = null
 
 /**
@@ -141,17 +182,16 @@ let cachedPlatformMetrics: null | PlatformMetrics = null
  * @param opts - options; see {@link GetPlatformMetricsOptions}
  * @returns the platform metrics
  */
-export async function getPlatformMetrics (opts: GetPlatformMetricsOptions = {}): Promise<PlatformMetrics> {
-  const {
-    g = globalThis,
-    runtime = jsRuntime,
-    useCache = true
-  } = opts
+export async function getPlatformMetrics (
+  opts: GetPlatformMetricsOptions = {}
+): Promise<PlatformMetrics> {
+  const { g = globalThis, runtime = jsRuntime, useCache = true } = opts
   const cacheable = useCache && g === globalThis && runtime === jsRuntime
   if (cacheable && cachedPlatformMetrics !== null) {
     return cachedPlatformMetrics
   }
-  const userAgent = (g as unknown as { navigator?: { userAgent: string } }).navigator?.userAgent ?? ''
+  const userAgent =
+    (g as unknown as { navigator?: { userAgent: string } }).navigator?.userAgent ?? ''
 
   let cpuCores = -1
   let cpuModel = 'unknown'

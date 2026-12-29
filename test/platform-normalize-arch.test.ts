@@ -39,3 +39,8 @@ test('normalizeArch returns lowercase', () => {
   expect(normalizeMachine('ARM')).toBe('arm')
   expect(normalizeMachine('AARCH64')).toBe('arm64')
 })
+
+test('normalizeArch maps the user agent token Win64', () => {
+  expect(normalizeMachine('Win64')).toBe('x64')
+  expect(normalizeMachine('win64')).toBe('x64')
+})

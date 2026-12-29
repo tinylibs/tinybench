@@ -509,35 +509,41 @@ export type JSRuntime =
   | 'v8'
   | 'workerd'
 
-export type Machine = (
-  | 'arm64'
-  | 'arm'
-  | 'ia32'
-  | 'loong64'
-  | 'mips'
-  | 'mipsel'
-  | 'ppc64'
-  | 'riscv64'
-  | 's390x'
-  | 'x64') | (Lowercase<string> & Record<never, never>)
+export type Machine =
+  | (
+      | 'arm64'
+      | 'arm'
+      | 'ia32'
+      | 'loong64'
+      | 'mips'
+      | 'mipsel'
+      | 'ppc64'
+      | 'riscv64'
+      | 's390x'
+      | 'x64'
+    )
+  | (Lowercase<string> & Record<never, never>)
 
 /**
  * A function that returns the current timestamp.
  */
 export type NowFn = () => number
 
-export type OS = (
-  | 'aix'
-  | 'android'
-  | 'cygwin'
-  | 'darwin'
-  | 'freebsd'
-  | 'haiku'
-  | 'linux'
-  | 'netbsd'
-  | 'openbsd'
-  | 'sunos'
-  | 'win32') | (Lowercase<string> & Record<never, never>)
+export type OS =
+  | (
+      | 'aix'
+      | 'android'
+      | 'cygwin'
+      | 'darwin'
+      | 'freebsd'
+      | 'haiku'
+      | 'linux'
+      | 'netbsd'
+      | 'openbsd'
+      | 'sunos'
+      | 'win32'
+    )
+  | (Lowercase<string> & Record<never, never>)
 
 export interface PlatformMetrics {
   cpuCores: number

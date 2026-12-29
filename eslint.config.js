@@ -28,6 +28,7 @@ export default defineConfig([
               'Lentz',
               'lockdown',
               'loong',
+              'macintel',
               'moddable',
               'neostandard',
               'prefactor',

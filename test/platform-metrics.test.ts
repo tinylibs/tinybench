@@ -68,3 +68,45 @@ test('custom g/runtime never poison the default cache', async () => {
   const real = await getPlatformMetrics()
   expect(real.runtime).not.toBe('browser')
 })
+
+test('browser Windows platform and user agent map to win32/x64', async () => {
+  const g = {
+    navigator: {
+      hardwareConcurrency: 8,
+      platform: 'Windows NT',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36'
+    }
+  } as unknown as typeof globalThis
+  const metrics = await getPlatformMetrics({ g, runtime: 'browser', useCache: false })
+  expect(metrics.osType).toBe('win32')
+  expect(metrics.cpuMachine).toBe('x64')
+})
+
+test('browser ARM Windows user agent maps to arm64', async () => {
+  const g = {
+    navigator: {
+      hardwareConcurrency: 8,
+      platform: 'Windows NT',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; ARM; AArch64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36'
+    }
+  } as unknown as typeof globalThis
+  const metrics = await getPlatformMetrics({ g, runtime: 'browser', useCache: false })
+  expect(metrics.osType).toBe('win32')
+  expect(metrics.cpuMachine).toBe('arm64')
+})
+
+test('browser macOS user agent does not invent an architecture', async () => {
+  const g = {
+    navigator: {
+      hardwareConcurrency: 8,
+      platform: 'Macintosh; Intel Mac OS X 10_15_7',
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'
+    }
+  } as unknown as typeof globalThis
+  const metrics = await getPlatformMetrics({ g, runtime: 'browser', useCache: false })
+  expect(metrics.osType).toBe('darwin')
+  expect(metrics.cpuMachine).toBe('unknown')
+})

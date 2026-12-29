@@ -127,8 +127,9 @@ synchronous task; to measure the synchronous cost of a function that returns a
 Detection happens when `add()` creates the task. The exploratory call is not a
 measured iteration, but it runs before `setup` and task hooks and can consume
 input or change mutable state; native `async` functions from the same realm are
-recognized without it. Set `async` explicitly for functions from another realm
-or with side effects (see
+recognized without it. If the exploratory call throws, the mode is decided from
+the first measured call (warmup or run) instead. Set `async` explicitly for
+functions from another realm or with side effects (see
 [Initializing and Resetting Data](#initializing-and-resetting-data)).
 
 ```ts
@@ -268,7 +269,13 @@ await bench.run()
 ```
 
 With `concurrency: null` or `'bench'`, each task runs until both its time
-budget and minimum iteration count are met. With `concurrency: 'task'`,
+budget and minimum iteration count are met. Both budgets must be
+non-negative numbers: `NaN` and negative values are rejected with an
+errored result rather than silently coerced. A run always collects at
+least one sample, so `time: 0` with `iterations: 0` still runs the task
+once; `time: 0` disables the time budget, and a negative sample from a
+decreasing clock does not reactivate it. In sequential modes, zero warmup budgets
+(`warmupTime: 0` with `warmupIterations: 0`) make warmup a no-op. With `concurrency: 'task'`,
 iterations stop being scheduled when either positive limit is reached;
 `threshold` limits concurrent iterations within that task, not concurrent
 benchmark tasks. Disabling the iteration limit with `iterations: 0` requires

@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 
-import { Bench } from '../src'
+import type { TimestampProvider, TimestampValue } from '../src'
+
+import { Bench, calibrateTimerOverhead } from '../src'
 
 test('by default should use performanceNow as timestamp provider', () => {
   const bench = new Bench()
@@ -92,4 +94,74 @@ test('create dateNow like example', () => {
   expect(bench.timestampProvider.fn()).toBeTypeOf('number')
   expect(bench.timestampProvider.toMs(1)).toBe(1)
   expect(bench.timestampProvider.fromMs(1)).toBe(1)
+})
+
+class StatefulTimestampProvider implements TimestampProvider {
+  readonly name = 'stateful'
+
+  readonly #scale = 2
+  #tick = 0
+
+  fn () {
+    return (this.#tick += this.#scale)
+  }
+
+  fromMs (value: number) {
+    return value * this.#scale
+  }
+
+  toMs (value: TimestampValue) {
+    return Number(value) / this.#scale
+  }
+}
+
+test.each(['sync', 'async', 'concurrent'] as const)(
+  'preserves custom timestamp provider receiver (%s)',
+  async mode => {
+    const timestampProvider = new StatefulTimestampProvider()
+    const bench = new Bench({
+      ...(mode === 'concurrent' ? { concurrency: 'task', threshold: 1 } : {}),
+      iterations: 2,
+      throws: true,
+      time: mode === 'concurrent' ? 100 : 0,
+      timestampProvider,
+      warmup: false,
+    })
+
+    expect(bench.timestampProvider).toBe(timestampProvider)
+    expect(bench.now()).toBe(1)
+    bench.add('task', mode === 'async' ? () => Promise.resolve(1) : () => 1, {
+      async: mode === 'async',
+    })
+
+    if (mode === 'sync') bench.runSync()
+    else await bench.run()
+    const task = bench.tasks[0]
+    expect(task?.result.state).toBe('completed')
+    if (task?.result.state !== 'completed') return
+    expect(task.result.latency.mean).toBe(1)
+    expect(task.result.latency.samplesCount).toBe(2)
+  }
+)
+
+test('calibrates a stateful timestamp provider', () => {
+  const timestampProvider = new StatefulTimestampProvider()
+  expect(
+    calibrateTimerOverhead(timestampProvider, { pairs: 4, warmupPairs: 2 })
+  ).toBe(1)
+  const bench = new Bench({
+    iterations: 2,
+    subtractTimerOverhead: true,
+    throws: true,
+    time: 0,
+    timestampProvider,
+    warmup: false,
+  })
+  expect(bench.timerOverhead).toBe(1)
+  bench.add('task', () => 1, { async: false })
+  bench.runSync()
+  const task = bench.tasks[0]
+  expect(task?.result.state).toBe('completed')
+  if (task?.result.state !== 'completed') return
+  expect(task.result.latency.mean).toBe(0)
 })

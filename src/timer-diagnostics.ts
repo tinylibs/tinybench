@@ -159,7 +159,8 @@ export const calibrateTimerOverhead = (
   options: CalibrateTimerOverheadOptions = {}
 ): number => {
   const { estimator = 'median', pairs = 1024, warmupPairs = 64 } = options
-  const { fn, toMs } = provider
+  const fn = provider.fn.bind(provider)
+  const toMs = provider.toMs.bind(provider)
 
   // Degenerate or non-finite input: `Number.isInteger` also rejects
   // Infinity/NaN/non-integer counts that would otherwise hang the loop.

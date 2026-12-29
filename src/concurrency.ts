@@ -83,7 +83,7 @@ export const withConcurrency = async <R>(
     return isRunning
   }
   if (!canContinue()) return []
-  const timestampFn = timestampProvider.fn
+  const timestampFn = timestampProvider.fn.bind(timestampProvider)
   if (!canContinue()) return []
 
   // Reject values that would silently run a different number of

@@ -864,7 +864,8 @@ export type TimestampFns =
   | 'performanceNow'
 
 /**
- * A timestamp provider and its related functions.
+ * A timestamp provider and its related functions. Its methods are bound to the
+ * provider before being called, so they must support `Function.prototype.bind`.
  */
 export interface TimestampProvider {
   /**

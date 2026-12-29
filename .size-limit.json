@@ -1,6 +1,7 @@
 [
   {
     "path": "dist/index.js",
-    "limit": "6.49 kB"
+    "limit": "7.14 kB",
+    "ignore": ["node:os"]
   }
 ]

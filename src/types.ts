@@ -509,12 +509,7 @@ export type JSRuntime =
   | 'v8'
   | 'workerd'
 
-/**
- * A function that returns the current timestamp.
- */
-export type NowFn = () => number
-
-export type Machine = (Lowercase<string> & Record<never, never>) | (
+export type Machine = (
   | 'arm64'
   | 'arm'
   | 'ia32'
@@ -524,9 +519,14 @@ export type Machine = (Lowercase<string> & Record<never, never>) | (
   | 'ppc64'
   | 'riscv64'
   | 's390x'
-  | 'x64')
+  | 'x64') | (Lowercase<string> & Record<never, never>)
 
-export type OS = (Lowercase<string> & Record<never, never>) | (
+/**
+ * A function that returns the current timestamp.
+ */
+export type NowFn = () => number
+
+export type OS = (
   | 'aix'
   | 'android'
   | 'cygwin'
@@ -537,7 +537,7 @@ export type OS = (Lowercase<string> & Record<never, never>) | (
   | 'netbsd'
   | 'openbsd'
   | 'sunos'
-  | 'win32')
+  | 'win32') | (Lowercase<string> & Record<never, never>)
 
 export interface PlatformMetrics {
   cpuCores: number
@@ -915,37 +915,6 @@ export interface TimestampProvider {
    * @returns the milliseconds
    */
   toMs: (value: TimestampValue) => number
-}
-
-interface PlatformMetricsBase {
-  cpuMachine: Machine;
-  memoryFree: number;
-  memoryTotal: number;
-  osType: OS;
-  runtime: Omit<JSRuntime, 'browser' | 'bun' | 'deno' | 'node'>;
-  userAgent: string;
-}
-
-interface PlatformMetricsBrowser {
-  cpuMachine: Machine;
-  memoryFree: number;
-  memoryTotal: number;
-  osType: OS;
-  runtime: Extract<JSRuntime, 'browser'>;
-  userAgent: string;
-}
-
-interface PlatformMetricsNodeLike {
-  cpuCores: number;
-  cpuMachine: Machine;
-  cpuModel: string;
-  cpuSpeed: number;
-  memoryFree: number;
-  memoryTotal: number;
-  osKernel: string;
-  osType: OS;
-  priority: null | number;
-  runtime: Extract<JSRuntime, 'bun' | 'deno' | 'node'>
 }
 
 /**

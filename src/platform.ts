@@ -1,6 +1,12 @@
-import type { GetPlatformMetricsOptions, Machine, OS, PlatformMetrics } from './types.js'
+import type {
+  GetPlatformMetricsOptions,
+  JSRuntime,
+  Machine,
+  OS,
+  PlatformMetrics,
+} from './types'
 
-import { runtime as jsRuntime, JSRuntime } from './utils.js'
+import { runtime as jsRuntime } from './utils'
 
 const loadNodeOS = async (jsRuntime: JSRuntime, g: typeof globalThis = globalThis) => {
   return ['bun', 'deno', 'node'].includes(jsRuntime)
@@ -18,13 +24,13 @@ const loadNodeOS = async (jsRuntime: JSRuntime, g: typeof globalThis = globalThi
           : () => ([]),
         freemem: () => -1,
         getPriority: (): null | number => null,
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-deprecated
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         machine: typeof g.navigator?.platform === 'string'
-          ? () => g.navigator.platform.split(' ')[1] ?? 'unknown' // eslint-disable-line @typescript-eslint/no-deprecated
+          ? () => g.navigator.platform.split(' ')[1] ?? 'unknown'
           : () => 'unknown',
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-deprecated
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         platform: typeof g.navigator?.platform === 'string'
-          ? () => browserOSType(g.navigator.platform, g.navigator.userAgent) // eslint-disable-line @typescript-eslint/no-deprecated
+          ? () => browserOSType(g.navigator.platform, g.navigator.userAgent)
           : () => 'unknown',
         release: () => 'unknown',
         totalmem: typeof (g as unknown as { navigator?: { deviceMemory: number } }).navigator?.deviceMemory === 'number'
@@ -71,9 +77,10 @@ const osLookup: Record<Lowercase<string>, OS> = {
 }
 
 /**
- * Normalizes a raw OS token (e.g. from `os.platform()` or {@link browserOSType})
- * to a canonical value; `windows` is mapped to `win32`, unknown tokens are
- * lowercased and returned as-is, and non-string/empty input yields `'unknown'`.
+ * Normalizes a raw OS token (e.g. from `os.platform()` or a browser
+ * `navigator.platform`) to a canonical value; `windows` is mapped to `win32`,
+ * unknown tokens are lowercased and returned as-is, and non-string/empty input
+ * yields `'unknown'`.
  * @param os - a value to normalize
  * @returns normalized OS
  */

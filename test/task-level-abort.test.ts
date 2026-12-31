@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { Bench } from '../src'
+import { Bench, type HookMode } from '../src'
 import { sleep } from './utils'
 
 test.each([
@@ -338,6 +338,38 @@ test('abort bench-level signal (async)', async () => {
   expect(task2.result.state).toBe('aborted')
   expect(task2.runs).toBe(0)
 })
+
+test.each(['run', 'runSync'] as const)(
+  'skips run setup when a listener suppresses an abort in warmup teardown (%s)',
+  async (method) => {
+    const controller = new AbortController()
+    controller.signal.addEventListener('abort', (event) => {
+      event.stopImmediatePropagation()
+    })
+    const events: ('abort' | HookMode | undefined)[] = []
+    const bench = new Bench({
+      iterations: 1,
+      setup: (_task, mode) => {
+        events.push(mode)
+      },
+      teardown: (_task, mode) => {
+        if (mode === 'warmup') controller.abort()
+      },
+      time: 0,
+      warmupIterations: 1,
+      warmupTime: 0
+    })
+    bench.add('task', () => 1, { async: false, signal: controller.signal })
+    bench.getTask('task')?.addEventListener('abort', () => {
+      events.push('abort')
+    })
+
+    const [task] = method === 'run' ? await bench.run() : bench.runSync()
+
+    expect(events).toEqual(['warmup', 'abort'])
+    expect(task?.result.state).toBe('aborted')
+  }
+)
 
 test('abort task during warmup (async)', async () => {
   const controller = new AbortController()

@@ -3,15 +3,18 @@ import { expect, test } from 'vitest'
 import { Bench } from '../src'
 import { asyncSleep } from './utils'
 
-test.each(['async', 'sync'] as const)('statistics (%s)', async mode => {
+test.each(['async', 'sync'] as const)('statistics (%s)', async (mode) => {
   const bench = new Bench({ iterations: 32, time: 100 })
-  bench.add('foo', mode === 'async'
-    ? async () => {
-      await asyncSleep(0)
-    }
-    : () => {
-      // noop
-      })
+  bench.add(
+    'foo',
+    mode === 'async'
+      ? async () => {
+        await asyncSleep(0)
+      }
+      : () => {
+          // noop
+        }
+  )
   if (mode === 'async') {
     await bench.run()
   } else {

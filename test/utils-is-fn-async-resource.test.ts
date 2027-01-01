@@ -35,31 +35,25 @@ test('isFnAsyncResource promise with error', () => {
 })
 
 test('isFnAsyncResource async promise with error', () => {
-  expect(
-    isFnAsyncResource(async () => Promise.reject(new Error('error')))
-  ).toBe(true)
+  expect(isFnAsyncResource(async () => Promise.reject(new Error('error')))).toBe(true)
 })
 
 test('isFnAsyncResource promiseLike', () => {
   expect(
     isFnAsyncResource(() => ({
-      then: () => 1,
+      then: () => 1
     }))
   ).toBe(true)
-  expect(
-    isFnAsyncResource(() => ({ then: async () => Promise.resolve(1) }))
-  ).toBe(true)
-  expect(isFnAsyncResource(() => ({ then: () => Promise.resolve(1) }))).toBe(
-    true
-  )
+  expect(isFnAsyncResource(() => ({ then: async () => Promise.resolve(1) }))).toBe(true)
+  expect(isFnAsyncResource(() => ({ then: () => Promise.resolve(1) }))).toBe(true)
   expect(
     isFnAsyncResource(() => ({
-      then: () => Promise.reject(new Error('error')),
+      then: () => Promise.reject(new Error('error'))
     }))
   ).toBe(true)
   expect(
     isFnAsyncResource(() => ({
-      then: async () => Promise.reject(new Error('error')),
+      then: async () => Promise.reject(new Error('error'))
     }))
   ).toBe(true)
 })

@@ -38,12 +38,9 @@ export type {
   TimestampFns,
   TimestampProvider,
   TimestampProviderName,
-  TimestampValue,
+  TimestampValue
 } from './types'
-export type {
-  CalibrateTimerOverheadOptions,
-  TimerOverheadEstimatorKind,
-} from './utils'
+export type { CalibrateTimerOverheadOptions, TimerOverheadEstimatorKind } from './utils'
 export {
   calibrateTimerOverhead,
   classifyTimerSaturation,
@@ -56,5 +53,5 @@ export {
   mToNs,
   performanceNow as now,
   nToMs,
-  performanceNowTimestampProvider,
+  performanceNowTimestampProvider
 } from './utils'

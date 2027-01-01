@@ -8,9 +8,7 @@ import { runtime } from './runtime'
  * Returns the current timestamp in milliseconds using `performance.now()`.
  * @returns the current timestamp in milliseconds
  */
-export const performanceNow: NowFn = globalThis.performance.now.bind(
-  globalThis.performance
-)
+export const performanceNow: NowFn = globalThis.performance.now.bind(globalThis.performance)
 
 /**
  * The performance.now() based TimestampProvider.
@@ -19,7 +17,7 @@ export const performanceNowTimestampProvider: TimestampProvider = {
   fn: performanceNow,
   fromMs: mToMs,
   name: 'performanceNow',
-  toMs: mToMs,
+  toMs: mToMs
 }
 
 const hrtime = globalThis.process?.hrtime // eslint-disable-line @typescript-eslint/no-unnecessary-condition
@@ -56,7 +54,7 @@ export const hrtimeNowTimestampProvider: TimestampProvider = {
   fn: hrtimeBigint,
   fromMs: mToNsBigint,
   name: 'hrtimeNow',
-  toMs: nToMs,
+  toMs: nToMs
 }
 
 /**
@@ -83,8 +81,7 @@ export const bunNanoseconds = bunNanosecondsProvider()?.fn
 /**
  * The Bun.nanoseconds() based TimestampProvider, or undefined if Bun is not available.
  */
-export const bunNanosecondsTimestampProvider =
-  bunNanosecondsProvider()
+export const bunNanosecondsTimestampProvider = bunNanosecondsProvider()
 
 /**
  * Creates a custom TimestampProvider.
@@ -98,7 +95,7 @@ export function createCustomTimestampProvider (fn: NowFn): TimestampProvider {
     fn,
     fromMs: mToMs,
     name: 'custom',
-    toMs: mToMs,
+    toMs: mToMs
   }
 }
 
@@ -113,9 +110,7 @@ export const getTimestampProviderByJSRuntime = (
   g: Record<string, unknown> = globalThis
 ): TimestampProvider => {
   if (jsRuntime === 'bun') {
-    return (
-      bunNanosecondsProvider(g) ?? performanceNowTimestampProvider
-    )
+    return bunNanosecondsProvider(g) ?? performanceNowTimestampProvider
   }
   if (jsRuntime === 'deno') {
     return performanceNowTimestampProvider
@@ -135,9 +130,7 @@ export const getTimestampProvider = (value: unknown): TimestampProvider => {
         case 'auto':
           return getTimestampProviderByJSRuntime()
         case 'bunNanoseconds':
-          return (
-            bunNanosecondsProvider() ?? performanceNowTimestampProvider
-          )
+          return bunNanosecondsProvider() ?? performanceNowTimestampProvider
         case 'hrtimeNow':
           return hrtimeNowTimestampProvider
         default:
@@ -147,10 +140,7 @@ export const getTimestampProvider = (value: unknown): TimestampProvider => {
       if (value === null) {
         return performanceNowTimestampProvider
       }
-      assert(
-        isValidTimestampProvider(value),
-        'Invalid Timestamp Provider object'
-      )
+      assert(isValidTimestampProvider(value), 'Invalid Timestamp Provider object')
       return value as TimestampProvider
     case 'undefined':
       return performanceNowTimestampProvider

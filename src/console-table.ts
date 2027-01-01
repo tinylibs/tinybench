@@ -16,7 +16,7 @@ export const defaultConvertTaskResultForConsoleTable: ConsoleTableConverter = (
           'Latency med (ns)': `${formatNumber(mToNs(task.result.latency.p50))} \xb1 ${formatNumber(mToNs(task.result.latency.mad))}`,
           'Throughput avg (ops/s)': `${Math.round(task.result.throughput.mean).toString()} \xb1 ${formatNumber(task.result.throughput.rme)}%`,
           'Throughput med (ops/s)': `${Math.round(task.result.throughput.p50).toString()} \xb1 ${Math.round(task.result.throughput.mad).toString()}`,
-          Samples: task.result.latency.samplesCount,
+          Samples: task.result.latency.samplesCount
         }
       : state !== 'errored'
         ? {
@@ -25,15 +25,15 @@ export const defaultConvertTaskResultForConsoleTable: ConsoleTableConverter = (
             'Throughput avg (ops/s)': 'N/A',
             'Throughput med (ops/s)': 'N/A',
             Samples: 'N/A',
-            Remarks: state,
+            Remarks: state
           }
         : {
             Error: task.result.error.message,
-            Stack: task.result.error.stack ?? 'N/A',
+            Stack: task.result.error.stack ?? 'N/A'
           }),
     ...(state === 'aborted-with-statistics' && {
-      Remarks: state,
-    }),
+      Remarks: state
+    })
   }
   /* eslint-enable perfectionist/sort-objects */
 }

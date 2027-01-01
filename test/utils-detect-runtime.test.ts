@@ -11,7 +11,7 @@ test('detect runtime empty', () => {
 
 test('detect runtime bun without version', () => {
   const { runtime, version } = detectRuntime({
-    Bun: {},
+    Bun: {}
   })
 
   expect(runtime).toBe('bun')
@@ -21,8 +21,8 @@ test('detect runtime bun without version', () => {
 test('detect runtime bun with version', () => {
   const { runtime, version } = detectRuntime({
     Bun: {
-      version: '0.5.0',
-    },
+      version: '0.5.0'
+    }
   })
 
   expect(runtime).toBe('bun')
@@ -32,13 +32,13 @@ test('detect runtime bun with version', () => {
 test('detect runtime bun with empty versions', () => {
   const { runtime, version } = detectRuntime({
     Bun: {
-      version: '',
+      version: ''
     },
     process: {
       versions: {
-        bun: '',
-      },
-    },
+        bun: ''
+      }
+    }
   })
 
   expect(runtime).toBe('bun')
@@ -49,9 +49,9 @@ test('detect runtime bun from process.versions without Bun global', () => {
   const { runtime, version } = detectRuntime({
     process: {
       versions: {
-        bun: '1.4.0',
-      },
-    },
+        bun: '1.4.0'
+      }
+    }
   })
 
   expect(runtime).toBe('bun')
@@ -62,12 +62,12 @@ test('detect runtime node', () => {
   const { runtime, version } = detectRuntime({
     process: {
       release: {
-        name: 'node',
+        name: 'node'
       },
       versions: {
-        node: '20.4.0',
-      },
-    },
+        node: '20.4.0'
+      }
+    }
   })
 
   expect(runtime).toBe('node')
@@ -78,9 +78,9 @@ test('detect runtime node without versions', () => {
   const { runtime, version } = detectRuntime({
     process: {
       release: {
-        name: 'node',
-      },
-    },
+        name: 'node'
+      }
+    }
   })
 
   expect(runtime).toBe('node')
@@ -89,7 +89,7 @@ test('detect runtime node without versions', () => {
 
 test('detect runtime deno', () => {
   const { runtime, version } = detectRuntime({
-    Deno: {},
+    Deno: {}
   })
 
   expect(runtime).toBe('deno')
@@ -99,8 +99,8 @@ test('detect runtime deno', () => {
 test('detect runtime deno with version', () => {
   const { runtime, version } = detectRuntime({
     Deno: {
-      version: { deno: '1.34.3' },
-    },
+      version: { deno: '1.34.3' }
+    }
   })
 
   expect(runtime).toBe('deno')
@@ -109,7 +109,7 @@ test('detect runtime deno with version', () => {
 
 test('detect runtime v8 without version', () => {
   const { runtime, version } = detectRuntime({
-    d8: {},
+    d8: {}
   })
 
   expect(runtime).toBe('v8')
@@ -119,7 +119,7 @@ test('detect runtime v8 without version', () => {
 test('detect runtime v8', () => {
   const { runtime, version } = detectRuntime({
     d8: {},
-    version: () => '1.25.0',
+    version: () => '1.25.0'
   })
 
   expect(runtime).toBe('v8')
@@ -130,8 +130,8 @@ test('detect runtime spidermonkey', () => {
   const { runtime, version } = detectRuntime({
     inIon: true,
     performance: {
-      mozMemory: {},
-    },
+      mozMemory: {}
+    }
   })
 
   expect(runtime).toBe('spidermonkey')
@@ -141,8 +141,8 @@ test('detect runtime spidermonkey', () => {
 test('detect runtime jsc', () => {
   const { runtime, version } = detectRuntime({
     $: {
-      IsHTMLDDA: true,
-    },
+      IsHTMLDDA: true
+    }
   })
 
   expect(runtime).toBe('jsc')
@@ -152,8 +152,8 @@ test('detect runtime jsc', () => {
 test('detect runtime hermes without version', () => {
   const { runtime, version } = detectRuntime({
     HermesInternal: {
-      getRuntimeProperties: () => ({}),
-    },
+      getRuntimeProperties: () => ({})
+    }
   })
 
   expect(runtime).toBe('hermes')
@@ -164,9 +164,9 @@ test('detect runtime hermes with version', () => {
   const { runtime, version } = detectRuntime({
     HermesInternal: {
       getRuntimeProperties: () => ({
-        'OSS Release Version': '0.11.0',
-      }),
-    },
+        'OSS Release Version': '0.11.0'
+      })
+    }
   })
 
   expect(runtime).toBe('hermes')
@@ -176,8 +176,8 @@ test('detect runtime hermes with version', () => {
 test('detect runtime workerd', () => {
   const { runtime, version } = detectRuntime({
     navigator: {
-      userAgent: 'Cloudflare-Workers',
-    },
+      userAgent: 'Cloudflare-Workers'
+    }
   })
 
   expect(runtime).toBe('workerd')
@@ -187,8 +187,8 @@ test('detect runtime workerd', () => {
 test('detect runtime quickjs-ng', () => {
   const { runtime, version } = detectRuntime({
     navigator: {
-      userAgent: 'quickjs-ng',
-    },
+      userAgent: 'quickjs-ng'
+    }
   })
 
   expect(runtime).toBe('quickjs-ng')
@@ -198,8 +198,8 @@ test('detect runtime quickjs-ng', () => {
 test('detect runtime quickjs-ng with version', () => {
   const { runtime, version } = detectRuntime({
     navigator: {
-      userAgent: 'quickjs-ng/0.11.0',
-    },
+      userAgent: 'quickjs-ng/0.11.0'
+    }
   })
 
   expect(runtime).toBe('quickjs-ng')
@@ -208,7 +208,7 @@ test('detect runtime quickjs-ng with version', () => {
 
 test('detect runtime lagon', () => {
   const { runtime, version } = detectRuntime({
-    __lagon__: {},
+    __lagon__: {}
   })
 
   expect(runtime).toBe('lagon')
@@ -219,7 +219,7 @@ test('detect runtime lagon', () => {
 
 test('detect runtime netlify', () => {
   const { runtime, version } = detectRuntime({
-    Netlify: {},
+    Netlify: {}
   })
 
   expect(runtime).toBe('netlify')
@@ -228,7 +228,7 @@ test('detect runtime netlify', () => {
 
 test('detect runtime edge-light', () => {
   const { runtime, version } = detectRuntime({
-    EdgeRuntime: 'edge-light',
+    EdgeRuntime: 'edge-light'
   })
 
   expect(runtime).toBe('edge-light')
@@ -237,7 +237,7 @@ test('detect runtime edge-light', () => {
 
 test('detect runtime fastly', () => {
   const { runtime, version } = detectRuntime({
-    fastly: {},
+    fastly: {}
   })
 
   expect(runtime).toBe('fastly')
@@ -248,7 +248,7 @@ test('detect runtime moddable', () => {
   const { runtime, version } = detectRuntime({
     $262: {},
     AsyncDisposableStack: {},
-    lockdown: {},
+    lockdown: {}
   })
 
   expect(runtime).toBe('moddable')
@@ -258,9 +258,9 @@ test('detect runtime moddable', () => {
 test('detect runtime browser', () => {
   const { runtime, version } = detectRuntime({
     navigator: {
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
     },
-    window: {},
+    window: {}
   })
 
   expect(runtime).toBe('browser')

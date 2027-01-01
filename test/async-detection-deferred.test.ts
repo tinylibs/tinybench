@@ -13,7 +13,7 @@ for (const concurrency of [null, 'bench', 'task'] as Concurrency[]) {
         time: 0,
         warmup,
         warmupIterations: 1,
-        warmupTime: 0,
+        warmupTime: 0
       })
       let client: undefined | { query: () => Promise<void> }
       let settled = 0
@@ -29,14 +29,14 @@ for (const concurrency of [null, 'bench', 'task'] as Concurrency[]) {
           beforeAll: () => {
             client = {
               query: () =>
-                new Promise(resolve => {
+                new Promise((resolve) => {
                   setTimeout(() => {
                     settled++
                     resolve()
                   }, delay)
-                }),
+                })
             }
-          },
+          }
         }
       )
       await bench.run()
@@ -64,7 +64,7 @@ test('sync task relying on beforeAll is still measured', async () => {
     {
       beforeAll: () => {
         values = [2, 1]
-      },
+      }
     }
   )
   await bench.run()
@@ -86,7 +86,7 @@ test('overriddenDuration of a promise-returning task relying on beforeAll is use
     {
       beforeAll: () => {
         overriddenDuration = 42
-      },
+      }
     }
   )
   await bench.run()
@@ -110,7 +110,7 @@ test('runSync still rejects a promise-returning task relying on beforeAll', () =
     {
       beforeAll: () => {
         ready = true
-      },
+      }
     }
   )
   bench.runSync()

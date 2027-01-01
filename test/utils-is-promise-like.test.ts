@@ -21,7 +21,7 @@ test('markHandled does not read then for seen values', () => {
     get then (): never {
       reads++
       throw new Error('seen then read')
-    },
+    }
   }
   const seen = new WeakSet([value])
 
@@ -36,7 +36,7 @@ test('markHandled survives a throwing then getter at terminal depth', () => {
     get then (): never {
       reads++
       throw new Error('terminal then read')
-    },
+    }
   }
 
   expect(() => {
@@ -50,7 +50,7 @@ test('markHandled skips objects without then at terminal depth', () => {
   const value = {
     catch: (): void => {
       catchCalls++
-    },
+    }
   }
 
   markHandled(value, -2)
@@ -66,7 +66,7 @@ test('markHandled does not walk the prototype chain of a value', () => {
       getPrototypeOf: () => {
         prototypeReads++
         throw new Error('prototype walk')
-      },
+      }
     }
   )
 

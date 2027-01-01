@@ -7,7 +7,7 @@ test('events order (sync)', () => {
     iterations: 32,
     time: 100,
     warmupIterations: 0,
-    warmupTime: 0,
+    warmupTime: 0
   })
   bench
     .add('foo', () => {
@@ -59,7 +59,7 @@ test('events order (sync)', () => {
     events.push('reset')
   })
 
-  bench.addEventListener('cycle', evt => {
+  bench.addEventListener('cycle', (evt) => {
     expect(evt.task).toBeDefined()
     expect(evt.task.name.trim()).not.toBe('')
     events.push('cycle')
@@ -100,6 +100,6 @@ test('events order (sync)', () => {
     'cycle',
     'error-complete',
     'complete',
-    'reset',
+    'reset'
   ])
 }, 10000)

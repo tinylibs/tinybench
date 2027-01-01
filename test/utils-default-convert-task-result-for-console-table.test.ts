@@ -2,10 +2,7 @@ import { expect, test } from 'vitest'
 
 import type { Task } from '../src'
 
-import {
-  computeStatistics,
-  defaultConvertTaskResultForConsoleTable,
-} from '../src/utils'
+import { computeStatistics, defaultConvertTaskResultForConsoleTable } from '../src/utils'
 import { toSortedSamples } from './utils'
 
 test('defaultConvertTaskResultForConsoleTable - not-started', () => {
@@ -15,8 +12,8 @@ test('defaultConvertTaskResultForConsoleTable - not-started', () => {
       result: {
         runtime: 'unknown',
         runtimeVersion: 'unknown',
-        state: 'not-started',
-      },
+        state: 'not-started'
+      }
     } as unknown as Task)
   ).toStrictEqual({
     'Latency avg (ns)': 'N/A',
@@ -25,7 +22,7 @@ test('defaultConvertTaskResultForConsoleTable - not-started', () => {
     Samples: 'N/A',
     'Task name': 'Sample Task',
     'Throughput avg (ops/s)': 'N/A',
-    'Throughput med (ops/s)': 'N/A',
+    'Throughput med (ops/s)': 'N/A'
   })
 
   expect(
@@ -35,8 +32,8 @@ test('defaultConvertTaskResultForConsoleTable - not-started', () => {
         result: {
           runtime: 'unknown',
           runtimeVersion: 'unknown',
-          state: 'not-started',
-        },
+          state: 'not-started'
+        }
       } as unknown as Task)
     )
   ).toStrictEqual([
@@ -46,7 +43,7 @@ test('defaultConvertTaskResultForConsoleTable - not-started', () => {
     'Throughput avg (ops/s)',
     'Throughput med (ops/s)',
     'Samples',
-    'Remarks',
+    'Remarks'
   ])
 })
 
@@ -57,8 +54,8 @@ test('defaultConvertTaskResultForConsoleTable - started', () => {
       result: {
         runtime: 'unknown',
         runtimeVersion: 'unknown',
-        state: 'started',
-      },
+        state: 'started'
+      }
     } as unknown as Task)
   ).toStrictEqual({
     'Latency avg (ns)': 'N/A',
@@ -67,7 +64,7 @@ test('defaultConvertTaskResultForConsoleTable - started', () => {
     Samples: 'N/A',
     'Task name': 'Sample Task',
     'Throughput avg (ops/s)': 'N/A',
-    'Throughput med (ops/s)': 'N/A',
+    'Throughput med (ops/s)': 'N/A'
   })
 
   expect(
@@ -77,8 +74,8 @@ test('defaultConvertTaskResultForConsoleTable - started', () => {
         result: {
           runtime: 'unknown',
           runtimeVersion: 'unknown',
-          state: 'started',
-        },
+          state: 'started'
+        }
       } as unknown as Task)
     )
   ).toStrictEqual([
@@ -88,7 +85,7 @@ test('defaultConvertTaskResultForConsoleTable - started', () => {
     'Throughput avg (ops/s)',
     'Throughput med (ops/s)',
     'Samples',
-    'Remarks',
+    'Remarks'
   ])
 })
 
@@ -99,8 +96,8 @@ test('defaultConvertTaskResultForConsoleTable - aborted', () => {
       result: {
         runtime: 'unknown',
         runtimeVersion: 'unknown',
-        state: 'aborted',
-      },
+        state: 'aborted'
+      }
     } as unknown as Task)
   ).toStrictEqual({
     'Latency avg (ns)': 'N/A',
@@ -109,7 +106,7 @@ test('defaultConvertTaskResultForConsoleTable - aborted', () => {
     Samples: 'N/A',
     'Task name': 'Sample Task',
     'Throughput avg (ops/s)': 'N/A',
-    'Throughput med (ops/s)': 'N/A',
+    'Throughput med (ops/s)': 'N/A'
   })
 
   expect(
@@ -119,8 +116,8 @@ test('defaultConvertTaskResultForConsoleTable - aborted', () => {
         result: {
           runtime: 'unknown',
           runtimeVersion: 'unknown',
-          state: 'aborted',
-        },
+          state: 'aborted'
+        }
       } as unknown as Task)
     )
   ).toStrictEqual([
@@ -130,7 +127,7 @@ test('defaultConvertTaskResultForConsoleTable - aborted', () => {
     'Throughput avg (ops/s)',
     'Throughput med (ops/s)',
     'Samples',
-    'Remarks',
+    'Remarks'
   ])
 })
 
@@ -144,13 +141,13 @@ test('defaultConvertTaskResultForConsoleTable - errored - with stack', () => {
         error,
         runtime: 'unknown',
         runtimeVersion: 'unknown',
-        state: 'errored',
-      },
+        state: 'errored'
+      }
     } as unknown as Task)
   ).toStrictEqual({
     Error: error.message,
     Stack: error.stack,
-    'Task name': 'Sample Task',
+    'Task name': 'Sample Task'
   })
 
   expect(
@@ -161,8 +158,8 @@ test('defaultConvertTaskResultForConsoleTable - errored - with stack', () => {
           error,
           runtime: 'unknown',
           runtimeVersion: 'unknown',
-          state: 'errored',
-        },
+          state: 'errored'
+        }
       } as unknown as Task)
     )
   ).toStrictEqual(['Task name', 'Error', 'Stack'])
@@ -178,13 +175,13 @@ test('defaultConvertTaskResultForConsoleTable - errored - without stack', () => 
         error,
         runtime: 'unknown',
         runtimeVersion: 'unknown',
-        state: 'errored',
-      },
+        state: 'errored'
+      }
     } as unknown as Task)
   ).toStrictEqual({
     Error: error.message,
     Stack: 'N/A',
-    'Task name': 'Sample Task',
+    'Task name': 'Sample Task'
   })
 
   expect(
@@ -195,8 +192,8 @@ test('defaultConvertTaskResultForConsoleTable - errored - without stack', () => 
           error,
           runtime: 'unknown',
           runtimeVersion: 'unknown',
-          state: 'errored',
-        },
+          state: 'errored'
+        }
       } as unknown as Task)
     )
   ).toStrictEqual(['Task name', 'Error', 'Stack'])
@@ -214,8 +211,8 @@ test('defaultConvertTaskResultForConsoleTable - aborted-with-statistics', () => 
         runtimeVersion: 'unknown',
         state: 'aborted-with-statistics',
         throughput: statistics,
-        ...statistics,
-      },
+        ...statistics
+      }
     } as unknown as Task)
   ).toStrictEqual({
     'Latency avg (ns)': '1000000000 ± 9.82%',
@@ -224,7 +221,7 @@ test('defaultConvertTaskResultForConsoleTable - aborted-with-statistics', () => 
     Samples: 5,
     'Task name': 'Sample Task',
     'Throughput avg (ops/s)': '1000 ± 9.82%',
-    'Throughput med (ops/s)': '1000 ± 50',
+    'Throughput med (ops/s)': '1000 ± 50'
   })
 
   expect(
@@ -237,8 +234,8 @@ test('defaultConvertTaskResultForConsoleTable - aborted-with-statistics', () => 
           runtimeVersion: 'unknown',
           state: 'aborted-with-statistics',
           throughput: statistics,
-          ...statistics,
-        },
+          ...statistics
+        }
       } as unknown as Task)
     )
   ).toStrictEqual([
@@ -248,7 +245,7 @@ test('defaultConvertTaskResultForConsoleTable - aborted-with-statistics', () => 
     'Throughput avg (ops/s)',
     'Throughput med (ops/s)',
     'Samples',
-    'Remarks',
+    'Remarks'
   ])
 })
 
@@ -264,8 +261,8 @@ test('defaultConvertTaskResultForConsoleTable - completed', () => {
         runtimeVersion: 'unknown',
         state: 'completed',
         throughput: statistics,
-        ...statistics,
-      },
+        ...statistics
+      }
     } as unknown as Task)
   ).toStrictEqual({
     'Latency avg (ns)': '1000000000 ± 9.82%',
@@ -273,7 +270,7 @@ test('defaultConvertTaskResultForConsoleTable - completed', () => {
     Samples: 5,
     'Task name': 'Sample Task',
     'Throughput avg (ops/s)': '1000 ± 9.82%',
-    'Throughput med (ops/s)': '1000 ± 50',
+    'Throughput med (ops/s)': '1000 ± 50'
   })
 
   expect(
@@ -286,8 +283,8 @@ test('defaultConvertTaskResultForConsoleTable - completed', () => {
           runtimeVersion: 'unknown',
           state: 'completed',
           throughput: statistics,
-          ...statistics,
-        },
+          ...statistics
+        }
       } as unknown as Task)
     )
   ).toStrictEqual([
@@ -296,6 +293,6 @@ test('defaultConvertTaskResultForConsoleTable - completed', () => {
     'Latency med (ns)',
     'Throughput avg (ops/s)',
     'Throughput med (ops/s)',
-    'Samples',
+    'Samples'
   ])
 })

@@ -8,7 +8,7 @@ const bench = new Bench({
       globalThis.gc()
     }
   },
-  time: 100,
+  time: 100
 })
 
 bench
@@ -21,7 +21,7 @@ bench
     return sum
   })
   .add('slower task', async () => {
-    await new Promise(resolve => setTimeout(resolve, 1)) // we wait 1ms :)
+    await new Promise((resolve) => setTimeout(resolve, 1)) // we wait 1ms :)
   })
 
 await bench.run()

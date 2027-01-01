@@ -10,9 +10,9 @@ test('task with promiseLike return (sync)', () => {
       // noop
     })
     .add('fum', () => ({
-      then: (resolve: () => void) => Promise.resolve(setTimeout(resolve, 50)),
+      then: (resolve: () => void) => Promise.resolve(setTimeout(resolve, 50))
     }))
-    .add('bar', () => new Promise(resolve => setTimeout(resolve, 50)))
+    .add('bar', () => new Promise((resolve) => setTimeout(resolve, 50)))
 
   bench.runSync()
 

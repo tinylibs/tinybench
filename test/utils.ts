@@ -9,7 +9,7 @@ const nil32 =
 
 const platform = await (async () => {
   try {
-    return await import('node:os').then(mod => mod.platform())
+    return await import('node:os').then((mod) => mod.platform())
   } catch {
     return 'unknown'
   }
@@ -42,7 +42,7 @@ export const sleep =
  * @returns A Promise that resolves after the specified delay
  */
 export const asyncSleep = (ms: number): Promise<void> => {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
@@ -94,6 +94,6 @@ export function listenToUnhandledEvents (): {
     stop: () => {
       process.off('unhandledRejection', onRejection)
       process.off('uncaughtException', onException)
-    },
+    }
   }
 }

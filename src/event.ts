@@ -4,7 +4,7 @@ import type {
   BenchEventsOptionalTask,
   BenchEventsWithError,
   BenchEventsWithTask,
-  TimerSaturationReason,
+  TimerSaturationReason
 } from './types'
 
 // Workerd defines `Event.type` as an accessor, which a subclass cannot narrow
@@ -36,12 +36,8 @@ class BenchEvent<
    *   `undefined` for every other event type and for `'warning'` events
    *   dispatched without a reason
    */
-  get reason (): K extends 'warning'
-    ? TimerSaturationReason | undefined
-    : undefined {
-    return this.#reason as K extends 'warning'
-      ? TimerSaturationReason | undefined
-      : undefined
+  get reason (): K extends 'warning' ? TimerSaturationReason | undefined : undefined {
+    return this.#reason as K extends 'warning' ? TimerSaturationReason | undefined : undefined
   }
 
   /**
@@ -74,11 +70,7 @@ class BenchEvent<
   constructor (type: BenchEventsWithError, task: Task, error: Error)
   constructor (type: BenchEventsWithTask, task: Task)
   constructor (type: BenchEventsOptionalTask, task?: Task)
-  constructor (
-    type: BenchEvents,
-    task?: Task,
-    errorOrReason?: Error | TimerSaturationReason
-  ) {
+  constructor (type: BenchEvents, task?: Task, errorOrReason?: Error | TimerSaturationReason) {
     super(type)
     if (task != null) {
       this.#task = task

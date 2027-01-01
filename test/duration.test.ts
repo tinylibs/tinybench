@@ -6,12 +6,12 @@ test('uses overridden task durations (async)', async () => {
   const bench = new Bench({
     iterations: 16,
     now: () => 100,
-    throws: true,
+    throws: true
   })
 
   bench.add('foo', async () => {
     return await Promise.resolve({
-      overriddenDuration: 150,
+      overriddenDuration: 150
     })
   })
 
@@ -34,12 +34,12 @@ test('uses overridden task durations (sync)', () => {
   const bench = new Bench({
     iterations: 16,
     now: () => 100,
-    throws: true,
+    throws: true
   })
 
   bench.add('foo', () => {
     return {
-      overriddenDuration: 150,
+      overriddenDuration: 150
     }
   })
 

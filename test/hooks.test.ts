@@ -8,7 +8,7 @@ test('task beforeAll, afterAll, beforeEach, afterEach (sync)', () => {
     iterations,
     time: 0,
     warmupIterations: iterations,
-    warmupTime: 0,
+    warmupTime: 0
   })
 
   const expectedCallArgumentsAll = ['warmup', 'run']
@@ -49,7 +49,7 @@ test('task beforeAll, afterAll, beforeEach, afterEach (sync)', () => {
       afterAll,
       afterEach,
       beforeAll,
-      beforeEach,
+      beforeEach
     }
   )
 
@@ -62,7 +62,7 @@ test('task beforeAll, afterAll, beforeEach, afterEach (async)', async () => {
     iterations,
     time: 0,
     warmupIterations: iterations,
-    warmupTime: 0,
+    warmupTime: 0
   })
 
   const expectedCallArgumentsAll = ['warmup', 'run']
@@ -97,13 +97,13 @@ test('task beforeAll, afterAll, beforeEach, afterEach (async)', async () => {
   bench.add(
     'foo',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
     },
     {
       afterAll,
       afterEach,
       beforeAll,
-      beforeEach,
+      beforeEach
     }
   )
 

@@ -14,7 +14,7 @@ test('async hooks in sync (sync)', () => {
       {
         beforeAll: async () => {
           // noop
-        },
+        }
       }
     )
     .add(
@@ -25,7 +25,7 @@ test('async hooks in sync (sync)', () => {
       {
         beforeEach: async () => {
           // noop
-        },
+        }
       }
     )
     .add(
@@ -36,7 +36,7 @@ test('async hooks in sync (sync)', () => {
       {
         afterAll: async () => {
           // noop
-        },
+        }
       }
     )
     .add(
@@ -47,7 +47,7 @@ test('async hooks in sync (sync)', () => {
       {
         afterEach: async () => {
           // noop
-        },
+        }
       }
     )
 

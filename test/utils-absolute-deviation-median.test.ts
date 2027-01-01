@@ -17,7 +17,7 @@ const medianFn = (samples: SortedSamples): number => {
 // Reference implementation: median of absolute deviations
 const absoluteDeviationMedianTrivial = (samples: SortedSamples): number => {
   const median = medianFn(samples)
-  const deviations = samples.map(v => Math.abs(v - median)) as Samples
+  const deviations = samples.map((v) => Math.abs(v - median)) as Samples
   return medianFn(toSortedSamples(deviations))
 }
 
@@ -77,9 +77,7 @@ describe('absoluteDeviationMedian()', () => {
   })
 
   it('Large spread', () => {
-    const samples = toSortedSamples([
-      1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
-    ])
+    const samples = toSortedSamples([1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
     expect(absoluteDeviationMedian(samples, medianFn(samples))).toBe(
       absoluteDeviationMedianTrivial(samples)
     )

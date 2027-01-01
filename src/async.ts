@@ -13,9 +13,7 @@ const getThen = (value: unknown): unknown =>
  * @param maybePromiseLike - the value to check
  * @returns whether the value is a promise-like object
  */
-export const isPromiseLike = <T>(
-  maybePromiseLike: unknown
-): maybePromiseLike is PromiseLike<T> =>
+export const isPromiseLike = <T>(maybePromiseLike: unknown): maybePromiseLike is PromiseLike<T> =>
   typeof getThen(maybePromiseLike) === 'function'
 
 const markHandledInternal = (
@@ -122,9 +120,7 @@ const AsyncFunctionConstructor = (async () => {
  * @param fn - the function to check
  * @returns whether the function is an async function
  */
-const isAsyncFunction = (
-  fn: Fn | null | undefined
-): fn is AsyncFunctionType<unknown[], unknown> =>
+const isAsyncFunction = (fn: Fn | null | undefined): fn is AsyncFunctionType<unknown[], unknown> =>
   typeof fn === 'function' && fn.constructor === AsyncFunctionConstructor
 
 /**
@@ -133,9 +129,7 @@ const isAsyncFunction = (
  * @returns whether the function is an async function or returns a promise, or
  *   `undefined` when the exploratory call throws before that can be determined
  */
-export const isFnAsyncResource = (
-  fn: Fn | null | undefined
-): boolean | undefined => {
+export const isFnAsyncResource = (fn: Fn | null | undefined): boolean | undefined => {
   if (fn == null) {
     return false
   }

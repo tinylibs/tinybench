@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { Bench, type FnHook } from '../src'
 
-test.each(['warmup', 'run'])('%s error handling (async)', async mode => {
+test.each(['warmup', 'run'])('%s error handling (async)', async (mode) => {
   const bench = new Bench({ warmup: mode === 'warmup' })
 
   const error = new Error('error')
@@ -41,7 +41,7 @@ test.each(['warmup', 'run'])('%s error handling (async)', async mode => {
   expect(bazTask.result.error).toStrictEqual(promiseError)
 })
 
-test.each(['warmup', 'run'])('%s error handling (sync)', mode => {
+test.each(['warmup', 'run'])('%s error handling (sync)', (mode) => {
   const bench = new Bench({ warmup: mode === 'warmup' })
 
   const error = new Error('error')
@@ -91,25 +91,25 @@ test('throw error when hooks are provided with no functions', () => {
 
   expect(() => {
     bench.add('test', () => 1, {
-      beforeAll: notAFunction,
+      beforeAll: notAFunction
     })
   }).toThrow(new Error("'beforeAll' must be a function if provided"))
 
   expect(() => {
     bench.add('test', () => 1, {
-      beforeEach: notAFunction,
+      beforeEach: notAFunction
     })
   }).toThrow(new Error("'beforeEach' must be a function if provided"))
 
   expect(() => {
     bench.add('test', () => 1, {
-      afterAll: notAFunction,
+      afterAll: notAFunction
     })
   }).toThrow(new Error("'afterAll' must be a function if provided"))
 
   expect(() => {
     bench.add('test', () => 1, {
-      afterEach: notAFunction,
+      afterEach: notAFunction
     })
   }).toThrow(new Error("'afterEach' must be a function if provided"))
 })
@@ -124,16 +124,16 @@ test('hooks error handling (async)', async () => {
 
   bench
     .add('BA test', () => 1, {
-      beforeAll: () => Promise.reject(BAerror),
+      beforeAll: () => Promise.reject(BAerror)
     })
     .add('BE test', () => 1, {
-      beforeEach: () => Promise.reject(BEerror),
+      beforeEach: () => Promise.reject(BEerror)
     })
     .add('AE test', () => 1, {
-      afterEach: () => Promise.reject(AEerror),
+      afterEach: () => Promise.reject(AEerror)
     })
     .add('AA test', () => 1, {
-      afterAll: () => Promise.reject(AAerror),
+      afterAll: () => Promise.reject(AAerror)
     })
   await bench.run()
 
@@ -182,22 +182,22 @@ test('hooks error handling (sync)', () => {
     .add('BA test', () => 1, {
       beforeAll: () => {
         throw BAerror
-      },
+      }
     })
     .add('BE test', () => 1, {
       beforeEach: () => {
         throw BEerror
-      },
+      }
     })
     .add('AE test', () => 1, {
       afterEach: () => {
         throw AEerror
-      },
+      }
     })
     .add('AA test', () => 1, {
       afterAll: () => {
         throw AAerror
-      },
+      }
     })
   bench.runSync()
 
@@ -234,161 +234,153 @@ test('hooks error handling (sync)', () => {
   expect(afterAllTask.result.error).toStrictEqual(AAerror)
 })
 
-test.each(['warmup', 'run'])(
-  'afterAll runs when the %s phase errors (async)',
-  async mode => {
-    const bench = new Bench({ warmup: mode === 'warmup' })
+test.each(['warmup', 'run'])('afterAll runs when the %s phase errors (async)', async (mode) => {
+  const bench = new Bench({ warmup: mode === 'warmup' })
 
-    const error = new Error('task')
-    const BEerror = new Error('BeforeEach')
-    const AEerror = new Error('AfterEach')
-    const afterAllModes: Record<string, unknown[]> = {
-      'AE test': [],
-      'BE test': [],
-      'fn test': [],
-    }
-
-    bench
-      .add('fn test', () => Promise.reject(error), {
-        afterAll (hookMode) {
-          afterAllModes['fn test']?.push(hookMode)
-        },
-      })
-      .add('BE test', async () => Promise.resolve(), {
-        afterAll (hookMode) {
-          afterAllModes['BE test']?.push(hookMode)
-        },
-        beforeEach: () => Promise.reject(BEerror),
-      })
-      .add('AE test', async () => Promise.resolve(), {
-        afterAll (hookMode) {
-          afterAllModes['AE test']?.push(hookMode)
-        },
-        afterEach: () => Promise.reject(AEerror),
-      })
-    await bench.run()
-
-    expect(afterAllModes).toStrictEqual({
-      'AE test': [mode],
-      'BE test': [mode],
-      'fn test': [mode],
-    })
-    expect(bench.getTask('fn test')?.result).toMatchObject({
-      error,
-      state: 'errored',
-    })
-    expect(bench.getTask('BE test')?.result).toMatchObject({
-      error: BEerror,
-      state: 'errored',
-    })
-    expect(bench.getTask('AE test')?.result).toMatchObject({
-      error: AEerror,
-      state: 'errored',
-    })
+  const error = new Error('task')
+  const BEerror = new Error('BeforeEach')
+  const AEerror = new Error('AfterEach')
+  const afterAllModes: Record<string, unknown[]> = {
+    'AE test': [],
+    'BE test': [],
+    'fn test': []
   }
-)
 
-test.each(['warmup', 'run'])(
-  'afterAll runs when the %s phase errors (sync)',
-  mode => {
-    const bench = new Bench({ warmup: mode === 'warmup' })
+  bench
+    .add('fn test', () => Promise.reject(error), {
+      afterAll (hookMode) {
+        afterAllModes['fn test']?.push(hookMode)
+      }
+    })
+    .add('BE test', async () => Promise.resolve(), {
+      afterAll (hookMode) {
+        afterAllModes['BE test']?.push(hookMode)
+      },
+      beforeEach: () => Promise.reject(BEerror)
+    })
+    .add('AE test', async () => Promise.resolve(), {
+      afterAll (hookMode) {
+        afterAllModes['AE test']?.push(hookMode)
+      },
+      afterEach: () => Promise.reject(AEerror)
+    })
+  await bench.run()
 
-    const error = new Error('task')
-    const BEerror = new Error('BeforeEach')
-    const AEerror = new Error('AfterEach')
-    const afterAllModes: Record<string, unknown[]> = {
-      'AE test': [],
-      'BE test': [],
-      'fn test': [],
-    }
+  expect(afterAllModes).toStrictEqual({
+    'AE test': [mode],
+    'BE test': [mode],
+    'fn test': [mode]
+  })
+  expect(bench.getTask('fn test')?.result).toMatchObject({
+    error,
+    state: 'errored'
+  })
+  expect(bench.getTask('BE test')?.result).toMatchObject({
+    error: BEerror,
+    state: 'errored'
+  })
+  expect(bench.getTask('AE test')?.result).toMatchObject({
+    error: AEerror,
+    state: 'errored'
+  })
+})
 
-    bench
-      .add(
-        'fn test',
-        () => {
-          throw error
-        },
-        {
-          afterAll (hookMode) {
-            afterAllModes['fn test']?.push(hookMode)
-          },
-        }
-      )
-      .add('BE test', () => 1, {
-        afterAll (hookMode) {
-          afterAllModes['BE test']?.push(hookMode)
-        },
-        beforeEach: () => {
-          throw BEerror
-        },
-      })
-      .add('AE test', () => 1, {
-        afterAll (hookMode) {
-          afterAllModes['AE test']?.push(hookMode)
-        },
-        afterEach: () => {
-          throw AEerror
-        },
-      })
-    bench.runSync()
+test.each(['warmup', 'run'])('afterAll runs when the %s phase errors (sync)', (mode) => {
+  const bench = new Bench({ warmup: mode === 'warmup' })
 
-    expect(afterAllModes).toStrictEqual({
-      'AE test': [mode],
-      'BE test': [mode],
-      'fn test': [mode],
-    })
-    expect(bench.getTask('fn test')?.result).toMatchObject({
-      error,
-      state: 'errored',
-    })
-    expect(bench.getTask('BE test')?.result).toMatchObject({
-      error: BEerror,
-      state: 'errored',
-    })
-    expect(bench.getTask('AE test')?.result).toMatchObject({
-      error: AEerror,
-      state: 'errored',
-    })
+  const error = new Error('task')
+  const BEerror = new Error('BeforeEach')
+  const AEerror = new Error('AfterEach')
+  const afterAllModes: Record<string, unknown[]> = {
+    'AE test': [],
+    'BE test': [],
+    'fn test': []
   }
-)
 
-test(
-  'afterAll runs after in-flight task-concurrent iterations error',
-  async () => {
-    const bench = new Bench({
-      concurrency: 'task',
-      iterations: 16,
-      threshold: 4,
-      warmup: false,
-    })
-
-    const error = new Error('task')
-    let calls = 0
-    let inFlight = 0
-    let inFlightAtAfterAll: number | undefined
-
-    bench.add(
-      'foo',
-      async () => {
-        inFlight++
-        await new Promise(resolve => setTimeout(resolve, 1))
-        inFlight--
-        if (++calls === 2) throw error
+  bench
+    .add(
+      'fn test',
+      () => {
+        throw error
       },
       {
-        afterAll () {
-          inFlightAtAfterAll = inFlight
-        },
+        afterAll (hookMode) {
+          afterAllModes['fn test']?.push(hookMode)
+        }
       }
     )
-    await bench.run()
-
-    expect(inFlightAtAfterAll).toBe(0)
-    expect(bench.getTask('foo')?.result).toMatchObject({
-      error,
-      state: 'errored',
+    .add('BE test', () => 1, {
+      afterAll (hookMode) {
+        afterAllModes['BE test']?.push(hookMode)
+      },
+      beforeEach: () => {
+        throw BEerror
+      }
     })
+    .add('AE test', () => 1, {
+      afterAll (hookMode) {
+        afterAllModes['AE test']?.push(hookMode)
+      },
+      afterEach: () => {
+        throw AEerror
+      }
+    })
+  bench.runSync()
+
+  expect(afterAllModes).toStrictEqual({
+    'AE test': [mode],
+    'BE test': [mode],
+    'fn test': [mode]
   })
+  expect(bench.getTask('fn test')?.result).toMatchObject({
+    error,
+    state: 'errored'
+  })
+  expect(bench.getTask('BE test')?.result).toMatchObject({
+    error: BEerror,
+    state: 'errored'
+  })
+  expect(bench.getTask('AE test')?.result).toMatchObject({
+    error: AEerror,
+    state: 'errored'
+  })
+})
+
+test('afterAll runs after in-flight task-concurrent iterations error', async () => {
+  const bench = new Bench({
+    concurrency: 'task',
+    iterations: 16,
+    threshold: 4,
+    warmup: false
+  })
+
+  const error = new Error('task')
+  let calls = 0
+  let inFlight = 0
+  let inFlightAtAfterAll: number | undefined
+
+  bench.add(
+    'foo',
+    async () => {
+      inFlight++
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      inFlight--
+      if (++calls === 2) throw error
+    },
+    {
+      afterAll () {
+        inFlightAtAfterAll = inFlight
+      }
+    }
+  )
+  await bench.run()
+
+  expect(inFlightAtAfterAll).toBe(0)
+  expect(bench.getTask('foo')?.result).toMatchObject({
+    error,
+    state: 'errored'
+  })
+})
 
 test('afterAll does not run when beforeAll errors', async () => {
   const bench = new Bench({ warmup: false })
@@ -400,56 +392,54 @@ test('afterAll does not run when beforeAll errors', async () => {
     afterAll: () => {
       afterAllCalls++
     },
-    beforeAll: () => Promise.reject(BAerror),
+    beforeAll: () => Promise.reject(BAerror)
   })
   await bench.run()
 
   expect(afterAllCalls).toBe(0)
   expect(bench.getTask('foo')?.result).toMatchObject({
     error: BAerror,
-    state: 'errored',
+    state: 'errored'
   })
 })
 
-test(
-  'an afterAll error replaces the iteration error, as afterEach does',
-  async () => {
-    const error = new Error('task')
-    const AAerror = new Error('AfterAll')
-    const options = {
-      afterAll: () => {
-        throw AAerror
-      },
+test('an afterAll error replaces the iteration error, as afterEach does', async () => {
+  const error = new Error('task')
+  const AAerror = new Error('AfterAll')
+  const options = {
+    afterAll: () => {
+      throw AAerror
     }
+  }
 
-    const bench = new Bench({ warmup: false })
-    bench.add(
-      'foo',
-      () => {
-        throw error
-      },
-      { ...options, async: false }
-    )
-    await bench.run()
-    expect(bench.getTask('foo')?.result).toMatchObject({
-      error: AAerror,
-      state: 'errored',
-    })
-
-    const syncBench = new Bench({ warmup: false })
-    syncBench.add(
-      'foo',
-      () => {
-        throw error
-      },
-      options
-    )
-    syncBench.runSync()
-    expect(syncBench.getTask('foo')?.result).toMatchObject({
-      error: AAerror,
-      state: 'errored',
-    })
+  const bench = new Bench({ warmup: false })
+  bench.add(
+    'foo',
+    () => {
+      throw error
+    },
+    { ...options, async: false }
+  )
+  await bench.run()
+  expect(bench.getTask('foo')?.result).toMatchObject({
+    error: AAerror,
+    state: 'errored'
   })
+
+  const syncBench = new Bench({ warmup: false })
+  syncBench.add(
+    'foo',
+    () => {
+      throw error
+    },
+    options
+  )
+  syncBench.runSync()
+  expect(syncBench.getTask('foo')?.result).toMatchObject({
+    error: AAerror,
+    state: 'errored'
+  })
+})
 
 test.each([
   [
@@ -457,10 +447,10 @@ test.each([
     {
       get message (): string {
         throw new Error('getter boom')
-      },
-    },
+      }
+    }
   ],
-  ['message is a symbol', { message: Symbol('test') }],
+  ['message is a symbol', { message: Symbol('test') }]
 ])('hostile thrown value (%s) errors the task, not the run', async (_name, hostile) => {
   const bench = new Bench({ iterations: 1, time: 10, warmup: false })
   let completed = false

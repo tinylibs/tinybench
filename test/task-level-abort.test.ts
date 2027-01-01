@@ -7,7 +7,7 @@ test.each([
   ['bench', 'run'],
   ['task', 'run'],
   ['bench', 'warmup'],
-  ['task', 'warmup'],
+  ['task', 'warmup']
 ])('stops concurrent scheduling on %s abort during %s', async (source, phase) => {
   const benchController = new AbortController()
   const taskController = new AbortController()
@@ -22,15 +22,19 @@ test.each([
     time: 10000,
     warmup: phase === 'warmup',
     warmupIterations: 0,
-    warmupTime: 10000,
+    warmupTime: 10000
   })
 
-  bench.add('task', async () => {
-    taskCalls++
-    const controller = source === 'bench' ? benchController : taskController
-    controller.abort()
-    await Promise.resolve()
-  }, { signal: taskController.signal })
+  bench.add(
+    'task',
+    async () => {
+      taskCalls++
+      const controller = source === 'bench' ? benchController : taskController
+      controller.abort()
+      await Promise.resolve()
+    },
+    { signal: taskController.signal }
+  )
 
   await bench.run()
 
@@ -41,7 +45,7 @@ test.each([
 
 test('stops task-concurrent scheduling when an abort listener is suppressed', async () => {
   const controller = new AbortController()
-  controller.signal.addEventListener('abort', event => {
+  controller.signal.addEventListener('abort', (event) => {
     event.stopImmediatePropagation()
   })
   const bench = new Bench({
@@ -49,7 +53,7 @@ test('stops task-concurrent scheduling when an abort listener is suppressed', as
     iterations: 10,
     threshold: 1,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   let calls = 0
 
@@ -76,13 +80,13 @@ test('abort individual task (async)', async () => {
   bench.add(
     'task1',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
     },
     { signal: controller.signal }
   )
 
   bench.add('task2', async () => {
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50))
   })
 
   controller.abort()
@@ -162,7 +166,7 @@ test('abort task during execution (async)', async () => {
   bench.add(
     'long-task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
     },
     { signal: controller.signal }
   )
@@ -202,7 +206,7 @@ test('abort event emission (async)', async () => {
   bench.add(
     'task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: controller.signal }
   )
@@ -228,9 +232,9 @@ test('abort event emission (async)', async () => {
 
 test.each(['bench', 'task'] as const)(
   'emits abort once when teardown aborts with a suppressed listener (%s)',
-  async source => {
+  async (source) => {
     const controller = new AbortController()
-    controller.signal.addEventListener('abort', event => {
+    controller.signal.addEventListener('abort', (event) => {
       event.stopImmediatePropagation()
     })
     const bench = new Bench({
@@ -242,11 +246,11 @@ test.each(['bench', 'task'] as const)(
       },
       threshold: 1,
       time: 0,
-      warmup: false,
+      warmup: false
     })
     bench.add('task', () => 1, {
       async: false,
-      ...(source === 'task' ? { signal: controller.signal } : {}),
+      ...(source === 'task' ? { signal: controller.signal } : {})
     })
     const task = bench.getTask('task')
     expect(task).toBeDefined()
@@ -276,13 +280,13 @@ test('abort signal precedence (async)', async () => {
   const bench = new Bench({
     iterations: 16,
     signal: benchController.signal,
-    time: 100,
+    time: 100
   })
 
   bench.add(
     'task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: taskController.signal }
   )
@@ -305,15 +309,15 @@ test('abort bench-level signal (async)', async () => {
   const bench = new Bench({
     iterations: 16,
     signal: benchController.signal,
-    time: 100,
+    time: 100
   })
 
   bench.add('task1', async () => {
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await new Promise((resolve) => setTimeout(resolve, 10))
   })
 
   bench.add('task2', async () => {
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await new Promise((resolve) => setTimeout(resolve, 10))
   })
 
   benchController.abort()
@@ -341,13 +345,13 @@ test('abort task during warmup (async)', async () => {
     iterations: 16,
     time: 100,
     warmup: true,
-    warmupTime: 50,
+    warmupTime: 50
   })
 
   bench.add(
     'task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: controller.signal }
   )
@@ -374,13 +378,13 @@ test('abort with task concurrency (async)', async () => {
     iterations: 10,
     threshold: 2,
     time: 50,
-    warmupIterations: 0,
+    warmupIterations: 0
   })
 
   bench.add(
     'concurrent-task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: controller.signal }
   )
@@ -410,7 +414,7 @@ test('abort state no signal (async)', async () => {
   const bench = new Bench({ iterations: 16, time: 100 })
 
   bench.add('task', async () => {
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await new Promise((resolve) => setTimeout(resolve, 10))
   })
 
   await bench.run()
@@ -433,7 +437,7 @@ test('abort state with inactive signal (async)', async () => {
   bench.add(
     'task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: controller.signal }
   )
@@ -459,7 +463,7 @@ test('abort state after completion (async)', async () => {
   bench.add(
     'task',
     async () => {
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise((resolve) => setTimeout(resolve, 10))
     },
     { signal: controller.signal }
   )

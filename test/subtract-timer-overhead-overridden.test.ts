@@ -8,7 +8,7 @@ test('subtractTimerOverhead does not modify samples returned via overriddenDurat
     iterations: 32,
     subtractTimerOverhead: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   bench.add('override-bench', () => {
     return { overriddenDuration: target }
@@ -31,7 +31,7 @@ test('warning event is not dispatched for fully-overridden constant duration (is
     iterations: 32,
     subtractTimerOverhead: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   let warningCount = 0
   bench.addEventListener('warning', () => {
@@ -54,13 +54,13 @@ test('detectedResolution is undefined when every sample is overridden', async ()
     iterations: 64,
     subtractTimerOverhead: false,
     time: 100,
-    warmup: false,
+    warmup: false
   })
   const benchB = new Bench({
     iterations: 64,
     subtractTimerOverhead: true,
     time: 100,
-    warmup: false,
+    warmup: false
   })
 
   benchA.add('regex', () => {

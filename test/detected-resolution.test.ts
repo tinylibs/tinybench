@@ -5,8 +5,7 @@ import type { SortedSamples } from '../src/types'
 import { Bench } from '../src'
 import { estimateResolution } from '../src/utils'
 
-const asSorted = (arr: number[]): SortedSamples =>
-  arr as unknown as SortedSamples
+const asSorted = (arr: number[]): SortedSamples => arr as unknown as SortedSamples
 
 test('estimateResolution returns the smallest reproduced positive value', () => {
   expect(estimateResolution(asSorted([0, 0, 0, 0.001, 1, 1, 1]))).toBe(1)

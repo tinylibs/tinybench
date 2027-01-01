@@ -2,11 +2,11 @@ import { expect, test } from 'vitest'
 
 import { Bench, type Task } from '../src'
 
-test.each(['warmup', 'run'])('%s error event (async)', async mode => {
+test.each(['warmup', 'run'])('%s error event (async)', async (mode) => {
   const bench = new Bench({
     iterations: 32,
     time: 100,
-    warmup: mode === 'warmup',
+    warmup: mode === 'warmup'
   })
   const error = new Error()
 
@@ -16,7 +16,7 @@ test.each(['warmup', 'run'])('%s error event (async)', async mode => {
 
   let err: Error | undefined
   let task: Task | undefined
-  bench.addEventListener('error', evt => {
+  bench.addEventListener('error', (evt) => {
     const { error: e, task: t } = evt
     err = e
     task = t
@@ -33,11 +33,11 @@ test.each(['warmup', 'run'])('%s error event (async)', async mode => {
   expect(task.result.error).toStrictEqual(error)
 })
 
-test.each(['warmup', 'run'])('%s error event (sync)', mode => {
+test.each(['warmup', 'run'])('%s error event (sync)', (mode) => {
   const bench = new Bench({
     iterations: 32,
     time: 100,
-    warmup: mode === 'warmup',
+    warmup: mode === 'warmup'
   })
   const error = new Error()
 
@@ -47,7 +47,7 @@ test.each(['warmup', 'run'])('%s error event (sync)', mode => {
 
   let err: Error | undefined
   let task: Task | undefined
-  bench.addEventListener('error', evt => {
+  bench.addEventListener('error', (evt) => {
     const { error: e, task: t } = evt
     err = e
     task = t
@@ -64,13 +64,13 @@ test.each(['warmup', 'run'])('%s error event (sync)', mode => {
   expect(task.result.error).toStrictEqual(error)
 })
 
-test.each(['warmup', 'run'])('%s throws (async)', async mode => {
+test.each(['warmup', 'run'])('%s throws (async)', async (mode) => {
   const iterations = 1
   const bench = new Bench({
     iterations,
     throws: true,
     warmup: mode === 'warmup',
-    warmupIterations: iterations,
+    warmupIterations: iterations
   })
   const error = new Error()
 
@@ -80,7 +80,7 @@ test.each(['warmup', 'run'])('%s throws (async)', async mode => {
 
   let err: Error | undefined
   let task: Task | undefined
-  bench.addEventListener('error', evt => {
+  bench.addEventListener('error', (evt) => {
     const { error: e, task: t } = evt
     err = e
     task = t
@@ -98,13 +98,13 @@ test.each(['warmup', 'run'])('%s throws (async)', async mode => {
   expect(task.result.error).toStrictEqual(error)
 })
 
-test.each(['warmup', 'run'])('%s throws (sync)', mode => {
+test.each(['warmup', 'run'])('%s throws (sync)', (mode) => {
   const iterations = 1
   const bench = new Bench({
     iterations,
     throws: true,
     warmup: mode === 'warmup',
-    warmupIterations: iterations,
+    warmupIterations: iterations
   })
   const error = new Error()
 
@@ -114,7 +114,7 @@ test.each(['warmup', 'run'])('%s throws (sync)', mode => {
 
   let err: Error | undefined
   let task: Task | undefined
-  bench.addEventListener('error', evt => {
+  bench.addEventListener('error', (evt) => {
     const { error: e, task: t } = evt
     err = e
     task = t

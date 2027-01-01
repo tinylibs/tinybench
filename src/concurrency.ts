@@ -56,9 +56,7 @@ interface WithConcurrencyOptions<R> {
  * @throws {Error} if a single error occurs during execution
  * @throws {AggregateError} if multiple errors occur during execution
  */
-export const withConcurrency = async <R>(
-  options: WithConcurrencyOptions<R>
-): Promise<R[]> => {
+export const withConcurrency = async <R>(options: WithConcurrencyOptions<R>): Promise<R[]> => {
   const {
     fn,
     iterations,
@@ -68,7 +66,7 @@ export const withConcurrency = async <R>(
     minimumLimit = 0,
     signal,
     time = 0,
-    timestampProvider = performanceNowTimestampProvider,
+    timestampProvider = performanceNowTimestampProvider
   } = options
 
   let isRunning = true
@@ -76,8 +74,7 @@ export const withConcurrency = async <R>(
   const signals = Array.isArray(signal) ? [...signal] : signal ? [signal] : []
 
   // Skip provider access on cancellation, and recheck in case the getter aborts.
-  const isAborted = () =>
-    signals.length > 0 && signals.some(signal => signal.aborted)
+  const isAborted = () => signals.length > 0 && signals.some((signal) => signal.aborted)
   const canContinue = () => {
     isRunning = isRunning && !isAborted()
     return isRunning
@@ -94,26 +91,21 @@ export const withConcurrency = async <R>(
   // example the default Bench `threshold` with a finite cap).
   for (const [name, value, minimum] of [
     [limitName, limit, minimumLimit],
-    [iterationsName, iterations, 0],
+    [iterationsName, iterations, 0]
   ] as const) {
     assert(
-      value === Infinity ||
-        (Number.isSafeInteger(value) && value >= minimum),
+      value === Infinity || (Number.isSafeInteger(value) && value >= minimum),
       `${name} must be a ${minimum === 0 ? 'non-negative' : 'positive'} safe integer or Infinity`
     )
   }
 
-  const maxWorkers =
-    iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))
+  const maxWorkers = iterations === 0 ? limit : Math.max(0, Math.min(limit, iterations))
 
   // Array.from throws a RangeError for lengths of 2 ** 32 or more;
   // fail clearly instead. This is only that allocation guard, not a
   // practical memory bound. It also rejects an infinite worker count
   // (iterations 0 or Infinity with an infinite limit).
-  assert(
-    maxWorkers < 2 ** 32,
-    `worker count too large; reduce ${limitName} or ${iterationsName}`
-  )
+  assert(maxWorkers < 2 ** 32, `worker count too large; reduce ${limitName} or ${iterationsName}`)
 
   const errors: Error[] = []
   const results: R[] = []
@@ -163,8 +155,7 @@ export const withConcurrency = async <R>(
 
   try {
     if (hasTimeLimit) {
-      targetTime =
-        (timestampFn() as number) + (timestampProvider.fromMs(time) as number)
+      targetTime = (timestampFn() as number) + (timestampProvider.fromMs(time) as number)
     }
     const promises = Array.from({ length: maxWorkers }, () => worker())
     await Promise.allSettled(promises)
@@ -176,8 +167,5 @@ export const withConcurrency = async <R>(
 
   if (errors.length === 0) return results
   if (errors.length === 1) throw errors[0] // eslint-disable-line @typescript-eslint/only-throw-error
-  throw new AggregateError(
-    errors,
-    'Multiple errors occurred during concurrent execution'
-  )
+  throw new AggregateError(errors, 'Multiple errors occurred during concurrent execution')
 }

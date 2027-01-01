@@ -20,9 +20,9 @@
 // by z + n for n counting from 0. Held at module scope so the array is not
 // rebuilt on every call.
 const [leading, ...rest] = [
-  0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-  771.32342877765313, -176.61502916214059, 12.507343278686905,
-  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+  1.5056327351493116e-7
 ]
 
 /**
@@ -43,12 +43,7 @@ const logGamma = (z: number): number => {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     a += rest[index]! / (z + index)
   }
-  return (
-    0.5 * Math.log(2 * Math.PI) +
-    (z - 0.5) * Math.log(z + 6.5) -
-    (z + 6.5) +
-    Math.log(a)
-  )
+  return 0.5 * Math.log(2 * Math.PI) + (z - 0.5) * Math.log(z + 6.5) - (z + 6.5) + Math.log(a)
 }
 
 /**
@@ -150,22 +145,25 @@ export const studentTCritical = (df: number): number => {
   // accurate where it matters, at the switch: 3.8e-17 of truncation at a = 12
   // against 1.2e-16 with the exact values. Using the exact coefficients can
   // change the final quantile's last bits.
-  const logGammaRatio = halfDf < 12
-    ? logGamma(halfDf + 0.5) - logGamma(halfDf)
-    : 0.5 * Math.log(halfDf) -
-      1 / (8 * halfDf) +
-      1 / (192 * halfDf ** 3) -
-      1 / (640 * halfDf ** 5) +
-      0.00118582565234835 / halfDf ** 7 -
-      0.00167977198469943 / halfDf ** 9 +
-      0.00342404392538552 / halfDf ** 11
+  const logGammaRatio =
+    halfDf < 12
+      ? logGamma(halfDf + 0.5) - logGamma(halfDf)
+      : 0.5 * Math.log(halfDf) -
+        1 / (8 * halfDf) +
+        1 / (192 * halfDf ** 3) -
+        1 / (640 * halfDf ** 5) +
+        0.00118582565234835 / halfDf ** 7 -
+        0.00167977198469943 / halfDf ** 9 +
+        0.00342404392538552 / halfDf ** 11
   const logGammaHalf = 0.5 * Math.log(Math.PI)
   const logDensity0 = logGammaRatio - 0.5 * Math.log(degrees * Math.PI)
   const tail = (t: number): number => {
     const squared = t * t
     const complement = squared / (degrees + squared)
     const prefactor = Math.exp(
-      logGammaRatio - logGammaHalf + halfDf * Math.log1p(-complement) +
+      logGammaRatio -
+        logGammaHalf +
+        halfDf * Math.log1p(-complement) +
         shapeB * Math.log(complement)
     )
     // `I_u(a, b)` is `prefactor * fraction(a, b, u) / a` when u is small, and
@@ -175,12 +173,9 @@ export const studentTCritical = (df: number): number => {
     // branches then pass the continued fraction an argument at or below 0.5,
     // where Lentz converges fastest.
     if (complement <= 0.5) {
-      return 1 -
-        (prefactor * betaContinuedFraction(shapeB, halfDf, complement)) /
-          shapeB
+      return 1 - (prefactor * betaContinuedFraction(shapeB, halfDf, complement)) / shapeB
     }
-    return (prefactor * betaContinuedFraction(halfDf, shapeB, 1 - complement)) /
-      halfDf
+    return (prefactor * betaContinuedFraction(halfDf, shapeB, 1 - complement)) / halfDf
   }
   const logDensity = (t: number): number =>
     logDensity0 - ((degrees + 1) / 2) * Math.log1p((t * t) / degrees)

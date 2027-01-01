@@ -83,7 +83,7 @@ export const bunNanoseconds = bunNanosecondsProvider()?.fn
 /**
  * The Bun.nanoseconds() based TimestampProvider, or undefined if Bun is not available.
  */
-export const bunNanosecondsTimestampProvider: TimestampProvider | undefined =
+export const bunNanosecondsTimestampProvider =
   bunNanosecondsProvider()
 
 /**

@@ -94,7 +94,7 @@ test('classifyTimerSaturation returns undefined for healthy spread samples', () 
 })
 
 const zeroMadSamples = (medianRepeats: number): number[] => {
-  const arr: number[] = new Array<number>(medianRepeats).fill(5)
+  const arr = new Array<number>(medianRepeats).fill(5)
   for (let i = 0; i < 40; i++) arr.push(100 + i)
   return arr.sort((a, b) => a - b)
 }

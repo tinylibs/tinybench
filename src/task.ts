@@ -658,6 +658,7 @@ export class Task extends EventTarget {
    * @param error - The error that occurred during warmup, if any
    */
   #postWarmup (error: Error | undefined): void {
+    this.#syncAborted()
     if (error) {
       /* eslint-disable perfectionist/sort-objects */
       this.#result = { state: 'errored', error }

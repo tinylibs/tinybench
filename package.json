@@ -53,7 +53,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261223.1",
+    "@cloudflare/workers-types": "5.20261225.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@cspell/eslint-plugin": "10.7.0",

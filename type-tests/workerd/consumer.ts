@@ -4,16 +4,13 @@ import {
   type BenchLike,
   type Fn,
   type FnReturnedObject,
-  Task,
+  Task
 } from '../../dist/index.js'
 
 type IsAny<T> = 0 extends 1 & T ? true : false
 
-type IsExact<Actual, Expected> = IsAny<Actual> extends true
-  ? false
-  : [Actual, Expected] extends [Expected, Actual]
-      ? true
-      : false
+type IsExact<Actual, Expected> =
+  IsAny<Actual> extends true ? false : [Actual, Expected] extends [Expected, Actual] ? true : false
 
 export declare class BenchCompatibility extends EventTarget {
   addEventListener: Bench['addEventListener']
@@ -30,7 +27,7 @@ export declare class TaskCompatibility extends EventTarget {
   removeEventListener: Task['removeEventListener']
 }
 
-declare function expectType<T> (value: T, expected?: T): void
+declare function expectType<T>(value: T, expected?: T): void
 
 const bench = new Bench().add('task', () => undefined)
 const task = bench.getTask('task')
@@ -40,73 +37,73 @@ if (task == null) {
   throw new Error('Expected the benchmark task to exist')
 }
 
-bench.addEventListener('custom', event => {
+bench.addEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
-bench.removeEventListener('custom', event => {
+bench.removeEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
-task.addEventListener('custom', event => {
+task.addEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
-task.removeEventListener('custom', event => {
+task.removeEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
-benchLike.addEventListener('custom', event => {
+benchLike.addEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
-benchLike.removeEventListener('custom', event => {
+benchLike.removeEventListener('custom', (event) => {
   expectType<IsExact<typeof event, Event>>(true)
 })
 
 bench.addEventListener(
   'custom',
   {
-    handleEvent (event) {
+    handleEvent(event) {
       expectType<IsExact<typeof event, Event>>(true)
-    },
+    }
   },
   { once: true }
 )
 benchLike.removeEventListener(
   'custom',
   {
-    handleEvent (event) {
+    handleEvent(event) {
       expectType<IsExact<typeof event, Event>>(true)
-    },
+    }
   },
   { capture: true }
 )
 
-bench.removeEventListener('abort', event => {
+bench.removeEventListener('abort', (event) => {
   expectType<IsExact<typeof event, BenchEvent<'abort'>>>(true)
   expectType<IsExact<typeof event.type, 'abort'>>(true)
   expectType<IsExact<typeof event.task, Task | undefined>>(true)
 })
-task.removeEventListener('abort', event => {
+task.removeEventListener('abort', (event) => {
   expectType<IsExact<typeof event, BenchEvent<'abort', 'task'>>>(true)
   expectType<IsExact<typeof event.task, Task>>(true)
 })
-benchLike.removeEventListener('abort', event => {
+benchLike.removeEventListener('abort', (event) => {
   expectType<IsExact<typeof event, BenchEvent<'abort'>>>(true)
   expectType<IsExact<typeof event.task, Task | undefined>>(true)
 })
 
 for (const kind of ['start', 'complete', 'warmup', 'reset'] as const) {
-  bench.addEventListener(kind, event => {
+  bench.addEventListener(kind, (event) => {
     expectType<IsExact<typeof event.task, undefined>>(true)
   })
-  benchLike.removeEventListener(kind, event => {
+  benchLike.removeEventListener(kind, (event) => {
     expectType<IsExact<typeof event.task, undefined>>(true)
   })
-  task.addEventListener(kind, event => {
+  task.addEventListener(kind, (event) => {
     expectType<IsExact<typeof event.task, Task>>(true)
   })
 }
 
 task.addEventListener(
   'abort',
-  event => {
+  (event) => {
     expectType<IsExact<typeof event, BenchEvent<'abort', 'task'>>>(true)
   },
   { once: true }
@@ -114,9 +111,9 @@ task.addEventListener(
 task.removeEventListener(
   'abort',
   {
-    handleEvent (event) {
+    handleEvent(event) {
       expectType<IsExact<typeof event, BenchEvent<'abort', 'task'>>>(true)
-    },
+    }
   },
   { capture: true }
 )
@@ -131,12 +128,16 @@ bench.removeEventListener(1, () => undefined)
 // Explicit measurement contracts are checked without restricting task results.
 bench.add('typed-sync', (): FnReturnedObject => ({ overriddenDuration: 2 }))
 bench.add('typed-async', async (): Promise<FnReturnedObject> => ({
-  overriddenIterationCost: 5,
+  overriddenIterationCost: 5
 }))
-bench.add('typed-batch', () => ({
-  overriddenDuration: 0.5,
-  overriddenIterationCost: 25,
-} satisfies FnReturnedObject))
+bench.add(
+  'typed-batch',
+  () =>
+    ({
+      overriddenDuration: 0.5,
+      overriddenIterationCost: 25
+    }) satisfies FnReturnedObject
+)
 expectType<FnReturnedObject>({})
 
 // Each field is checked separately so weakening one cannot hide behind the other.
@@ -145,13 +146,17 @@ bench.add('bad-duration', (): FnReturnedObject => ({ overriddenDuration: '2' }))
 // @ts-expect-error an iteration cost must be numeric
 bench.add('bad-cost', (): FnReturnedObject => ({ overriddenIterationCost: '5' }))
 // @ts-expect-error the async measurement contract also rejects string durations
-bench.add('bad-async-duration', async (): Promise<FnReturnedObject> => ({ overriddenDuration: '2' }))
+bench.add('bad-async-duration', async (): Promise<FnReturnedObject> => ({
+  overriddenDuration: '2'
+}))
 // @ts-expect-error the async measurement contract also rejects string costs
-bench.add('bad-async-cost', async (): Promise<FnReturnedObject> => ({ overriddenIterationCost: '5' }))
+bench.add('bad-async-cost', async (): Promise<FnReturnedObject> => ({
+  overriddenIterationCost: '5'
+}))
 // @ts-expect-error satisfies checks the duration without changing callback typing
-bench.add('bad-satisfies-duration', () => ({ overriddenDuration: '2' } satisfies FnReturnedObject))
+bench.add('bad-satisfies-duration', () => ({ overriddenDuration: '2' }) satisfies FnReturnedObject)
 // @ts-expect-error satisfies also checks iteration costs independently
-bench.add('bad-satisfies-cost', () => ({ overriddenIterationCost: '5' } satisfies FnReturnedObject))
+bench.add('bad-satisfies-cost', () => ({ overriddenIterationCost: '5' }) satisfies FnReturnedObject)
 // @ts-expect-error exactOptionalPropertyTypes permits omission, not explicit undefined
 expectType<FnReturnedObject>({ overriddenDuration: undefined })
 // @ts-expect-error the iteration cost has the same exact optional contract
@@ -175,4 +180,3 @@ new Task(bench, 'direct-overloaded', overloaded)
 
 // The named public type can itself be re-exported by consumers.
 export type { FnReturnedObject } from '../../dist/index.js'
-

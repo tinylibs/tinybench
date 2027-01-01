@@ -10,5 +10,5 @@
   "bracketSpacing": true,
   "arrowParens": "always",
   "sortImports": false,
-  "ignorePatterns": ["pnpm-lock.yaml", "docs/**", "type-tests/**", "package/**"]
+  "ignorePatterns": ["pnpm-lock.yaml", "docs/**", "package/**"]
 }

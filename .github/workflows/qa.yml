@@ -111,6 +111,9 @@ jobs:
       - name: Type check Workerd declarations
         run: pnpm typecheck:workerd
 
+      - name: Lint type tests
+        run: pnpm lint:type-tests
+
   qa-bun:
     runs-on: ${{ matrix.os }}
     strategy:

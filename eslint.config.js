@@ -75,14 +75,5 @@ export default defineConfig([
   ...neostandard({
     noJsx: true,
     ts: true
-  }),
-  {
-    // Type tests deliberately use async callbacks without await and `new`
-    // for side effects to exercise the public contracts.
-    files: ['type-tests/**/*.ts'],
-    rules: {
-      '@typescript-eslint/require-await': 'off',
-      'no-new': 'off'
-    }
-  }
+  })
 ])

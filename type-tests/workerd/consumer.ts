@@ -127,6 +127,7 @@ bench.removeEventListener(1, () => undefined)
 
 // Explicit measurement contracts are checked without restricting task results.
 bench.add('typed-sync', (): FnReturnedObject => ({ overriddenDuration: 2 }))
+// eslint-disable-next-line @typescript-eslint/require-await -- async contract is exercised without awaiting
 bench.add('typed-async', async (): Promise<FnReturnedObject> => ({
   overriddenIterationCost: 5
 }))
@@ -147,10 +148,10 @@ bench.add('bad-duration', (): FnReturnedObject => ({ overriddenDuration: '2' }))
 bench.add('bad-cost', (): FnReturnedObject => ({ overriddenIterationCost: '5' }))
 // oxfmt-ignore
 // @ts-expect-error the async measurement contract also rejects string durations
-bench.add('bad-async-duration', async (): Promise<FnReturnedObject> => ({ overriddenDuration: '2' }))
+bench.add('bad-async-duration', async (): Promise<FnReturnedObject> => ({ overriddenDuration: '2' })) // eslint-disable-line @typescript-eslint/require-await -- async contract is exercised without awaiting
 // oxfmt-ignore
 // @ts-expect-error the async measurement contract also rejects string costs
-bench.add('bad-async-cost', async (): Promise<FnReturnedObject> => ({ overriddenIterationCost: '5' }))
+bench.add('bad-async-cost', async (): Promise<FnReturnedObject> => ({ overriddenIterationCost: '5' })) // eslint-disable-line @typescript-eslint/require-await -- async contract is exercised without awaiting
 // @ts-expect-error satisfies checks the duration without changing callback typing
 bench.add('bad-satisfies-duration', () => ({ overriddenDuration: '2' }) satisfies FnReturnedObject)
 // @ts-expect-error satisfies also checks iteration costs independently
@@ -163,10 +164,13 @@ expectType<FnReturnedObject>({ overriddenIterationCost: undefined })
 // Ordinary results and already-erased callback types remain supported.
 bench.add('ordinary-number', () => 42)
 bench.add('ordinary-object', () => ({ payload: 'value' }))
+// eslint-disable-next-line @typescript-eslint/require-await -- async contract is exercised without awaiting
 bench.add('ordinary-async', async () => 'value')
 const unannotated: Fn = () => ({ overriddenDuration: 'runtime-validated' })
 bench.add('unannotated', unannotated)
+// eslint-disable-next-line no-new -- construction is the test
 new Task(bench, 'direct-ordinary', () => ({ payload: true }))
+// eslint-disable-next-line no-new -- construction is the test
 new Task(bench, 'direct-measurement', (): FnReturnedObject => ({ overriddenIterationCost: 5 }))
 
 declare const overloaded: {
@@ -174,6 +178,7 @@ declare const overloaded: {
   (mode: string): { overriddenDuration: string }
 }
 bench.add('overloaded', overloaded)
+// eslint-disable-next-line no-new -- construction is the test
 new Task(bench, 'direct-overloaded', overloaded)
 
 // The named public type can itself be re-exported by consumers.

@@ -10,5 +10,12 @@
   "bracketSpacing": true,
   "arrowParens": "always",
   "sortImports": false,
-  "ignorePatterns": ["pnpm-lock.yaml", "docs/**", "package/**"]
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "docs/**",
+    // Type tests place @ts-expect-error on the line above the error; a
+    // formatter that reflows statements breaks that placement.
+    "type-tests/**",
+    "package/**"
+  ]
 }

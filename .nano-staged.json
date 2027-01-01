@@ -1,4 +1,4 @@
 {
-  "*.{ts,cts,mts,js,cjs,mjs}": ["oxfmt", "eslint --cache --fix"],
-  "*.{json,jsonc,md,yaml,yml}": ["oxfmt"]
+  "*.{ts,cts,mts,js,cjs,mjs}": ["oxfmt --no-error-on-unmatched-pattern", "eslint --cache --fix"],
+  "*.{json,jsonc,md,yaml,yml}": ["oxfmt --no-error-on-unmatched-pattern"]
 }

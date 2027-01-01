@@ -27,7 +27,7 @@ export declare class TaskCompatibility extends EventTarget {
   removeEventListener: Task['removeEventListener']
 }
 
-declare function expectType<T>(value: T, expected?: T): void
+declare function expectType<T> (value: T, expected?: T): void
 
 const bench = new Bench().add('task', () => undefined)
 const task = bench.getTask('task')
@@ -59,7 +59,7 @@ benchLike.removeEventListener('custom', (event) => {
 bench.addEventListener(
   'custom',
   {
-    handleEvent(event) {
+    handleEvent (event) {
       expectType<IsExact<typeof event, Event>>(true)
     }
   },
@@ -68,7 +68,7 @@ bench.addEventListener(
 benchLike.removeEventListener(
   'custom',
   {
-    handleEvent(event) {
+    handleEvent (event) {
       expectType<IsExact<typeof event, Event>>(true)
     }
   },
@@ -111,7 +111,7 @@ task.addEventListener(
 task.removeEventListener(
   'abort',
   {
-    handleEvent(event) {
+    handleEvent (event) {
       expectType<IsExact<typeof event, BenchEvent<'abort', 'task'>>>(true)
     }
   },

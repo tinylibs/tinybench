@@ -4,7 +4,7 @@ import { Bench, type Task } from '../src'
 
 test.each([false, true])(
   'reports a clock error while scheduling the next iteration (throws: %s)',
-  async throws => {
+  async (throws) => {
     const error = new Error('clock unavailable')
     let sampled = false
     const bench = new Bench({
@@ -17,12 +17,12 @@ test.each([false, true])(
       threshold: 1,
       throws,
       time: 100,
-      warmup: false,
+      warmup: false
     })
     bench.add('task', () => 1, {
       afterEach: () => {
         sampled = true
-      },
+      }
     })
 
     if (throws) await expect(bench.run()).rejects.toBe(error)
@@ -30,7 +30,7 @@ test.each([false, true])(
 
     expect(bench.getTask('task')?.result).toMatchObject({
       error,
-      state: 'errored',
+      state: 'errored'
     })
   }
 )
@@ -38,7 +38,7 @@ test.each([false, true])(
 test('concurrency error (sync) - concurrency task', () => {
   const bench = new Bench({
     concurrency: 'task',
-    throws: true,
+    throws: true
   })
 
   bench.add('foo', () => 1)
@@ -51,7 +51,7 @@ test('concurrency error (sync) - concurrency task', () => {
 test('concurrency error (sync) - concurrency bench', () => {
   const bench = new Bench({
     concurrency: 'bench',
-    throws: true,
+    throws: true
   })
 
   bench.add('foo', () => 1)
@@ -64,7 +64,7 @@ test('concurrency error (sync) - concurrency bench', () => {
 test('concurrency error (sync) - task runSync', () => {
   const bench = new Bench({
     concurrency: 'bench',
-    throws: true,
+    throws: true
   })
 
   bench.add('foo', () => 1)

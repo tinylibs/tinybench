@@ -14,20 +14,17 @@ test('sorts a small sample in place', () => {
 
 test.each(['permuted', 'ascending', 'descending'])(
   'sorts large %s samples of positive and negative fractions',
-  order => {
+  (order) => {
     const length = 8192
     const samples = Array.from({ length }, (_, i) => {
-      const index = order === 'permuted'
-        ? (i * 4051) % length
-        : order === 'descending' ? length - i - 1 : i
+      const index =
+        order === 'permuted' ? (i * 4051) % length : order === 'descending' ? length - i - 1 : i
       return (index - length / 2) / 16
     }) as Samples
 
     sortSamples(samples)
 
-    expect(samples).toEqual(
-      Array.from({ length }, (_, i) => (i - length / 2) / 16)
-    )
+    expect(samples).toEqual(Array.from({ length }, (_, i) => (i - length / 2) / 16))
   }
 )
 
@@ -49,7 +46,7 @@ test('sorts large samples containing infinities and extreme finite values', () =
     Number.MAX_VALUE,
     -Number.MAX_VALUE,
     Number.MIN_VALUE,
-    -Number.MIN_VALUE,
+    -Number.MIN_VALUE
   ]
 
   sortSamples(samples)
@@ -61,25 +58,15 @@ test('sorts large samples containing infinities and extreme finite values', () =
     Number.MIN_VALUE,
     ...repeated,
     Number.MAX_VALUE,
-    Number.POSITIVE_INFINITY,
+    Number.POSITIVE_INFINITY
   ])
 })
 
 test('preserves finite extremes and precision in large unsorted samples', () => {
   const repeated = Array<number>(8192).fill(1)
-  const samples: Samples = [
-    Number.MAX_VALUE,
-    ...repeated,
-    Number.MIN_VALUE,
-    0.001,
-  ]
+  const samples: Samples = [Number.MAX_VALUE, ...repeated, Number.MIN_VALUE, 0.001]
 
   sortSamples(samples)
 
-  expect(samples).toEqual([
-    Number.MIN_VALUE,
-    0.001,
-    ...repeated,
-    Number.MAX_VALUE,
-  ])
+  expect(samples).toEqual([Number.MIN_VALUE, 0.001, ...repeated, Number.MAX_VALUE])
 })

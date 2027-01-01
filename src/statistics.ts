@@ -8,9 +8,7 @@ import { studentTCritical } from './student-t'
  * @param value - value to check
  * @returns if the value is a Samples type, meaning a non-empty array of numbers
  */
-export const isValidSamples = (
-  value: number[] | undefined
-): value is Samples => {
+export const isValidSamples = (value: number[] | undefined): value is Samples => {
   return Array.isArray(value) && value.length !== 0
 }
 
@@ -18,9 +16,7 @@ export const isValidSamples = (
  * Sorts samples in place.
  * @param samples - samples to sort
  */
-export function sortSamples (
-  samples: Samples
-): asserts samples is SortedSamples {
+export function sortSamples (samples: Samples): asserts samples is SortedSamples {
   const len = samples.length
   if (len < nativeSortThreshold) {
     samples.sort(sortFn)
@@ -61,9 +57,7 @@ export function sortSamples (
  * @param samples - the sample
  * @returns an object containing the mean and variance
  */
-export const meanAndVariance = (
-  samples: Samples
-): { mean: number; vr: number } => {
+export const meanAndVariance = (samples: Samples): { mean: number; vr: number } => {
   const len = samples.length
   if (len === 1) {
     return { mean: samples[0], vr: 0 }
@@ -82,7 +76,7 @@ export const meanAndVariance = (
 
   return {
     mean,
-    vr: m / (len - 1),
+    vr: m / (len - 1)
   }
 }
 
@@ -116,9 +110,7 @@ export const quantileSorted = (
   if (weight === 0.5) return midpoint(lower, upper)
   const delta = upper - lower
   // Opposite-sign endpoints can overflow the difference, not the quantile.
-  return Number.isFinite(delta)
-    ? lower + weight * delta
-    : (1 - weight) * lower + weight * upper
+  return Number.isFinite(delta) ? lower + weight * delta : (1 - weight) * lower + weight * upper
 }
 
 /**
@@ -135,10 +127,7 @@ export const sortFn = (a: number, b: number) => a - b
  * @param mean - the mean of the sample
  * @returns the average absolute deviation
  */
-export const absoluteDeviationMean = (
-  samples: Samples,
-  mean: number
-): number => {
+export const absoluteDeviationMean = (samples: Samples, mean: number): number => {
   let result = 0
   const len = samples.length
 
@@ -157,10 +146,7 @@ export const absoluteDeviationMean = (
  * @param median - the median of the sample
  * @returns the median absolute deviation
  */
-export function absoluteDeviationMedian (
-  samples: SortedSamples,
-  median: number
-): number {
+export function absoluteDeviationMedian (samples: SortedSamples, median: number): number {
   const len = samples.length
   if (len === 1) return 0
 
@@ -223,18 +209,14 @@ export const medianAbsoluteDeviation = (samples: SortedSamples): number =>
  * @param retainSamples - whether to keep the samples in the statistics
  * @returns the statistics of the sample
  */
-export function computeStatistics (
-  samples: SortedSamples,
-  retainSamples = false
-): Statistics {
+export function computeStatistics (samples: SortedSamples, retainSamples = false): Statistics {
   const { mean, vr } = meanAndVariance(samples)
   const sd = Math.sqrt(vr)
   const sem = sd / Math.sqrt(samples.length)
   const df = samples.length - 1
   const critical = studentTCritical(df)
   const moe = sem * critical
-  const rme =
-    mean === 0 ? Number.POSITIVE_INFINITY : (moe / Math.abs(mean)) * 100
+  const rme = mean === 0 ? Number.POSITIVE_INFINITY : (moe / Math.abs(mean)) * 100
   const p50 = quantileSorted(samples, 0.5)
 
   return {
@@ -257,6 +239,6 @@ export function computeStatistics (
     samplesCount: samples.length,
     sd,
     sem,
-    variance: vr,
+    variance: vr
   }
 }

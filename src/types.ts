@@ -6,9 +6,7 @@ export type { BenchEvent } from '../src/event'
 /**
  * Options for adding an event listener
  */
-export type AddEventListenerOptionsArgument = Parameters<
-  EventTarget['addEventListener']
->[2]
+export type AddEventListenerOptionsArgument = Parameters<EventTarget['addEventListener']>[2]
 
 /**
  * Bench events
@@ -28,10 +26,7 @@ export type BenchEvents =
 /**
  * Bench events that may have an associated Task
  */
-export type BenchEventsOptionalTask = Exclude<
-  BenchEvents,
-  'add' | 'cycle' | 'error' | 'remove'
->
+export type BenchEventsOptionalTask = Exclude<BenchEvents, 'add' | 'cycle' | 'error' | 'remove'>
 
 /**
  * Bench events that have an associated error
@@ -56,7 +51,8 @@ export interface BenchLike extends EventTarget {
     type: K,
     listener: EventListener<K> | EventListenerObject<K> | null,
     options?: AddEventListenerOptionsArgument
-  ) => void) & EventTarget['addEventListener']
+  ) => void) &
+    EventTarget['addEventListener']
   /**
    * Executes tasks concurrently based on the specified concurrency mode, if set.
    *
@@ -81,7 +77,8 @@ export interface BenchLike extends EventTarget {
     type: K,
     listener: EventListener<K> | EventListenerObject<K> | null,
     options?: RemoveEventListenerOptionsArgument
-  ) => void) & EventTarget['removeEventListener']
+  ) => void) &
+    EventTarget['removeEventListener']
 
   /**
    * Should samples be retained for further custom processing
@@ -339,17 +336,14 @@ export type Concurrency = 'bench' | 'task' | null
 /**
  * Converts a Task to a console.table friendly object
  */
-export type ConsoleTableConverter = (
-  task: Task
-) => Record<string, number | string>
+export type ConsoleTableConverter = (task: Task) => Record<string, number | string>
 
 /**
  * Event listener
  */
-export type EventListener<
-  E extends BenchEvents,
-  M extends 'bench' | 'task' = 'bench'
-> = (evt: BenchEvent<E, M>) => void
+export type EventListener<E extends BenchEvents, M extends 'bench' | 'task' = 'bench'> = (
+  evt: BenchEvent<E, M>
+) => void
 
 /**
  * Both the `Task` and `Bench` objects extend the `EventTarget` object.
@@ -357,10 +351,7 @@ export type EventListener<
  * using the universal `addEventListener` and `removeEventListener` methods.
  */
 
-export interface EventListenerObject<
-  E extends BenchEvents,
-  M extends 'bench' | 'task' = 'bench'
-> {
+export interface EventListenerObject<E extends BenchEvents, M extends 'bench' | 'task' = 'bench'> {
   /**
    * A method called when the event is dispatched.
    */
@@ -518,9 +509,7 @@ export type JSRuntime =
 export type NowFn = () => number
 
 // @types/node doesn't have these types globally, and we don't want to bring "dom" lib for everyone
-export type RemoveEventListenerOptionsArgument = Parameters<
-  EventTarget['removeEventListener']
->[2]
+export type RemoveEventListenerOptionsArgument = Parameters<EventTarget['removeEventListener']>[2]
 
 /**
  * The resolved benchmark options
@@ -721,8 +710,7 @@ export interface TaskResultAborted {
 /**
  * The task result for aborted tasks, having also statistical data.
  */
-export interface TaskResultAbortedWithStatistics
-  extends TaskResultWithStatistics {
+export interface TaskResultAbortedWithStatistics extends TaskResultWithStatistics {
   /**
    * the task state
    */
@@ -843,10 +831,7 @@ export interface TaskResultWithStatistics {
  * - `'zero-mad'` — median absolute deviation is zero with more than 100
  *   samples.
  */
-export type TimerSaturationReason =
-  | 'low-distinct'
-  | 'zero-dominated'
-  | 'zero-mad'
+export type TimerSaturationReason = 'low-distinct' | 'zero-dominated' | 'zero-mad'
 
 /**
  * A timestamp function that returns either a number or bigint.
@@ -857,12 +842,7 @@ export type TimestampFn = () => TimestampValue
  * Possible timestamp provider names.
  * 'custom' is used when a custom timestamp function is provided.
  */
-export type TimestampFns =
-  | 'auto'
-  | 'bunNanoseconds'
-  | 'custom'
-  | 'hrtimeNow'
-  | 'performanceNow'
+export type TimestampFns = 'auto' | 'bunNanoseconds' | 'custom' | 'hrtimeNow' | 'performanceNow'
 
 /**
  * A timestamp provider and its related functions. Its methods are bound to the

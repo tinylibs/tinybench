@@ -4,18 +4,18 @@ export default defineConfig({
   entry: ['src/index.ts'],
   minify: {
     codegen: {
-      removeWhitespace: false,
+      removeWhitespace: false
     },
     compress: true,
-    mangle: true,
+    mangle: true
   },
   outExtensions: () => {
     return {
       dts: '.d.ts',
-      js: '.js',
+      js: '.js'
     }
   },
   outputOptions: {
-    comments: false,
-  },
+    comments: false
+  }
 })

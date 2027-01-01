@@ -60,10 +60,7 @@ const restoreErrorProperty = (
 }
 
 test('assert - works without Error.captureStackTrace or Error.stackTraceLimit', () => {
-  const captureDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'captureStackTrace'
-  )
+  const captureDesc = Object.getOwnPropertyDescriptor(Error, 'captureStackTrace')
   const limitDesc = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit')
   let caught: unknown
   let hasCaptureAfter: boolean | undefined
@@ -97,7 +94,7 @@ test('assert - works when Error.stackTraceLimit is non-writable', () => {
     Object.defineProperty(Error, 'stackTraceLimit', {
       configurable: true,
       value: 10,
-      writable: false,
+      writable: false
     })
     try {
       assert(false, 'frozen error constructor')
@@ -139,10 +136,7 @@ test('assert - respects Error.stackTraceLimit = 0', () => {
 })
 
 test('assert - skips Error.captureStackTrace for non-positive or non-numeric stackTraceLimit', () => {
-  const captureDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'captureStackTrace'
-  )
+  const captureDesc = Object.getOwnPropertyDescriptor(Error, 'captureStackTrace')
   const limitDesc = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit')
   const invalidLimits: unknown[] = [undefined, -1, Number.NaN, '10']
   let captureCalls = 0
@@ -155,7 +149,7 @@ test('assert - skips Error.captureStackTrace for non-positive or non-numeric sta
       Object.defineProperty(Error, 'stackTraceLimit', {
         configurable: true,
         value: invalidLimit,
-        writable: true,
+        writable: true
       })
       try {
         assert(false, `limit:${String(invalidLimit)}`)
@@ -169,12 +163,7 @@ test('assert - skips Error.captureStackTrace for non-positive or non-numeric sta
   }
 
   expect(captureCalls).toBe(0)
-  expect(caughtMessages).toEqual([
-    'limit:undefined',
-    'limit:-1',
-    'limit:NaN',
-    'limit:10',
-  ])
+  expect(caughtMessages).toEqual(['limit:undefined', 'limit:-1', 'limit:NaN', 'limit:10'])
 })
 
 test('assert - preserves assertion error when Error.stackTraceLimit getter throws', () => {
@@ -185,7 +174,7 @@ test('assert - preserves assertion error when Error.stackTraceLimit getter throw
       configurable: true,
       get () {
         throw new RangeError('getter boom')
-      },
+      }
     })
     try {
       assert(false, 'original assertion error')
@@ -205,8 +194,8 @@ const transpile = (path: URL): string =>
   transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: {
       module: ModuleKind.ESNext,
-      target: ScriptTarget.ESNext,
-    },
+      target: ScriptTarget.ESNext
+    }
   }).outputText
 
 // Bun 1.2.x rejects nested `data:` module URLs above a few kilobytes with
@@ -258,7 +247,7 @@ const runInSubprocess = (script: string): string => {
       : ['--input-type=module', '-e', script]
   return execFileSync(process.execPath, args, {
     encoding: 'utf8',
-    timeout: 10_000,
+    timeout: 10_000
   }).trim()
 }
 
@@ -296,17 +285,12 @@ test('assert - uses the shared Bun version fallback', () => {
 const capturePrepareStackTrace = (
   run: (calls: (string | undefined)[]) => void
 ): (string | undefined)[] => {
-  const prepareDesc = Object.getOwnPropertyDescriptor(
-    Error,
-    'prepareStackTrace'
-  )
+  const prepareDesc = Object.getOwnPropertyDescriptor(Error, 'prepareStackTrace')
   const calls: (string | undefined)[] = []
   try {
     Error.prepareStackTrace = (_error, stack) => {
       calls.push(stack[0]?.getFunctionName() ?? undefined)
-      return stack
-        .map(frame => frame.getFunctionName() ?? '<anonymous>')
-        .join('\n')
+      return stack.map((frame) => frame.getFunctionName() ?? '<anonymous>').join('\n')
     }
     run(calls)
     return calls
@@ -319,7 +303,7 @@ test('assert - does not trigger Error.prepareStackTrace before trimming', () => 
   // Mirrors the version gate in src/error.ts: only Bun below 1.4 probes.
   const isBunLegacy = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
   let caught: unknown
-  const calls = capturePrepareStackTrace(calls => {
+  const calls = capturePrepareStackTrace((calls) => {
     const prepareCaller = (): void => {
       assert(false, 'prepareStackTrace test')
     }
@@ -357,7 +341,7 @@ test('assert - does not probe the stack when stackTraceLimit is invalid', () => 
       Object.defineProperty(Error, 'stackTraceLimit', {
         configurable: true,
         value: -1,
-        writable: true,
+        writable: true
       })
       const prepareCaller = (): void => {
         assert(false, 'invalid limit test')
@@ -399,31 +383,31 @@ test.each([
   {
     message: 'frozen default limit',
     name: 'frozen Error with default stackTraceLimit',
-    setup: 'Object.freeze(Error);',
+    setup: 'Object.freeze(Error);'
   },
   {
     message: 'frozen undefined limit',
     name: 'frozen Error with undefined stackTraceLimit',
-    setup: 'Error.stackTraceLimit = undefined; Object.freeze(Error);',
+    setup: 'Error.stackTraceLimit = undefined; Object.freeze(Error);'
   },
   {
     message: 'restored limit descriptor',
     name: 'restored stackTraceLimit descriptor after undefined assignment',
     setup:
-      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Error.stackTraceLimit = undefined; if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);",
+      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Error.stackTraceLimit = undefined; if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);"
   },
   {
     message: 'restored deleted descriptor',
     name: 'restored stackTraceLimit descriptor after deletion',
     setup:
-      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Reflect.deleteProperty(Error, 'stackTraceLimit'); if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);",
+      "const saved = Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'); Reflect.deleteProperty(Error, 'stackTraceLimit'); if (saved) Object.defineProperty(Error, 'stackTraceLimit', saved);"
   },
   {
     message: 'throwing captureStackTrace getter',
     name: 'Error.captureStackTrace getter that throws',
     setup:
-      "Object.defineProperty(Error, 'captureStackTrace', { get() { throw new RangeError('getter throws') } });",
-  },
+      "Object.defineProperty(Error, 'captureStackTrace', { get() { throw new RangeError('getter throws') } });"
+  }
 ])('assert - works in an isolated process with $name', ({ message, setup }) => {
   expect(runAssertInSubprocess(setup, message)).toBe(message)
 })

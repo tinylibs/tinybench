@@ -58,10 +58,8 @@ export const classifyTimerSaturation = (
  * @param mad - the median absolute deviation
  * @returns `true` when a saturation criterion fires, `false` otherwise
  */
-export const detectTimerSaturation = (
-  samples: SortedSamples,
-  mad: number
-): boolean => classifyTimerSaturation(samples, mad) !== undefined
+export const detectTimerSaturation = (samples: SortedSamples, mad: number): boolean =>
+  classifyTimerSaturation(samples, mad) !== undefined
 
 /**
  * Estimates timer resolution heuristically from a latency sample set.
@@ -79,9 +77,7 @@ export const detectTimerSaturation = (
  * @returns the estimated resolution in milliseconds, or `undefined` when no
  *   strictly positive sample is observed
  */
-export const estimateResolution = (
-  samples: SortedSamples
-): number | undefined => {
+export const estimateResolution = (samples: SortedSamples): number | undefined => {
   let fallbackMin: number | undefined
   for (let i = 0; i < samples.length; i++) {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion

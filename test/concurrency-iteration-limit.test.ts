@@ -9,7 +9,7 @@ test('iteration limit not exceeded with task concurrency', async () => {
     iterations: 10,
     threshold: 3,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
 
   let callCount = 0
@@ -40,7 +40,7 @@ test('iteration limit not exceeded with high concurrency', async () => {
     iterations: 100,
     threshold: 10,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
 
   let callCount = 0
@@ -71,7 +71,7 @@ test('iteration limit edge case - limit equals threshold', async () => {
     iterations: 5,
     threshold: 5,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
 
   let callCount = 0
@@ -101,7 +101,7 @@ test('iteration limit with very fast tasks', async () => {
     iterations: 20,
     threshold: 4,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
 
   const callTimestamps: number[] = []
@@ -127,13 +127,13 @@ test('iteration limit with very fast tasks', async () => {
 
 test.each([-1, 0, 0.5, Number.NaN])(
   'rejects invalid threshold %s before normalization',
-  async threshold => {
+  async (threshold) => {
     const bench = new Bench({
       concurrency: 'task',
       iterations: 1,
       threshold,
       time: 10000,
-      warmup: false,
+      warmup: false
     })
     bench.add('task', async () => {
       await asyncSleep(1)
@@ -154,7 +154,7 @@ test('names warmupIterations in warmup diagnostics', async () => {
     iterations: 1,
     threshold: 2,
     time: 10000,
-    warmupIterations: Number.NaN,
+    warmupIterations: Number.NaN
   })
   bench.add('task', async () => {
     await asyncSleep(1)
@@ -175,7 +175,7 @@ test('already-aborted bench stays aborted despite invalid options', async () => 
     signal: controller.signal,
     threshold: 2 ** 32,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
   bench.add('task', async () => {
     await asyncSleep(1)
@@ -188,7 +188,7 @@ test('setup-time abort with suppressed listener stays aborted', async () => {
   const controller = new AbortController()
   // Registered before the task's own abort listener, so this
   // suppresses it and the aborted flag would otherwise stay false.
-  controller.signal.addEventListener('abort', event => {
+  controller.signal.addEventListener('abort', (event) => {
     event.stopImmediatePropagation()
   })
   const bench = new Bench({
@@ -201,7 +201,7 @@ test('setup-time abort with suppressed listener stays aborted', async () => {
     threshold: 0,
     throws: true,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
   bench.add('task', async () => {
     await asyncSleep(1)
@@ -212,7 +212,7 @@ test('setup-time abort with suppressed listener stays aborted', async () => {
 
 test('setup-time task-level abort with suppressed listener stays aborted', async () => {
   const controller = new AbortController()
-  controller.signal.addEventListener('abort', event => {
+  controller.signal.addEventListener('abort', (event) => {
     event.stopImmediatePropagation()
   })
   const bench = new Bench({
@@ -224,7 +224,7 @@ test('setup-time task-level abort with suppressed listener stays aborted', async
     threshold: 0,
     throws: true,
     time: 10000,
-    warmup: false,
+    warmup: false
   })
   bench.add(
     'task',
@@ -239,7 +239,7 @@ test('setup-time task-level abort with suppressed listener stays aborted', async
 
 test.each(['run', 'warmup'] as const)(
   'timestamp getter cancellation wins over threshold validation during %s',
-  async mode => {
+  async (mode) => {
     const controller = new AbortController()
     let armed = false
     let calls = 0
@@ -258,13 +258,13 @@ test.each(['run', 'warmup'] as const)(
           if (armed) controller.abort()
           return () => 0
         },
-        fromMs: value => value,
+        fromMs: (value) => value,
         name: 'custom',
-        toMs: Number,
+        toMs: Number
       },
       warmup: false,
       warmupIterations: 1,
-      warmupTime: 0,
+      warmupTime: 0
     })
     bench.add(
       'task',

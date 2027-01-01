@@ -12,20 +12,13 @@ import { studentTCritical } from '../src/student-t'
  */
 const oracleLogGamma = (z: number): number => {
   // Stirling coefficients B_2k / (2k(2k-1)).
-  const coefficients = [
-    1 / 12, -1 / 360, 1 / 1260, -1 / 1680, 1 / 1188, -691 / 360360, 1 / 156,
-  ]
+  const coefficients = [1 / 12, -1 / 360, 1 / 1260, -1 / 1680, 1 / 1188, -691 / 360360, 1 / 156]
   const stirling = (argument: number): number => {
     let series = 0
     for (const [index, c] of coefficients.entries()) {
       series += c / argument ** (2 * index + 1)
     }
-    return (
-      (argument - 0.5) * Math.log(argument) -
-      argument +
-      0.5 * Math.log(2 * Math.PI) +
-      series
-    )
+    return (argument - 0.5) * Math.log(argument) - argument + 0.5 * Math.log(2 * Math.PI) + series
   }
   // Stirling alone is accurate enough from 30 up. Below it, the exact upward
   // shift protects the small arguments; it is skipped for large ones because
@@ -108,8 +101,7 @@ const oneSidedTail = (t: number, df: number, steps = 20_000): number => {
  * @param x - the value whose spacing is wanted
  * @returns the spacing at `x`
  */
-const ulpOf = (x: number): number =>
-  2 ** (Math.floor(Math.log2(Math.abs(x))) - 52)
+const ulpOf = (x: number): number => 2 ** (Math.floor(Math.log2(Math.abs(x))) - 52)
 
 const reference = [
   [1, 12.706204736174705],
@@ -156,34 +148,44 @@ const reference = [
   [4838, 1.9604544464543687],
   [5000, 1.960438551706508],
   [5125, 1.9604269742101139],
-  [5773, 1.9603749944518272],
+  [5773, 1.9603749944518272]
 ] as const
 
 test('oracle - reproduces the 0.025 one-sided tail at reference critical values', () => {
   for (const [df, critical] of reference) {
-    expect(
-      oneSidedTail(critical, df),
-      `oracle df=${String(df)}`
-    ).toBeCloseTo(0.025, 11)
+    expect(oneSidedTail(critical, df), `oracle df=${String(df)}`).toBeCloseTo(0.025, 11)
   }
 })
 
 test('studentTCritical - two-sided tail probability is 0.05', () => {
   for (const df of [1, 2, 3, 4, 7, 15, 40, 120, 400, 1000, 5000]) {
     const critical = studentTCritical(df)
-    expect(
-      2 * oneSidedTail(critical, df),
-      `df=${String(df)} two-sided tail`
-    ).toBeCloseTo(0.05, 9)
+    expect(2 * oneSidedTail(critical, df), `df=${String(df)} two-sided tail`).toBeCloseTo(0.05, 9)
   }
 })
 
 test('studentTCritical - matches published NIST critical values', () => {
   const nist = [
-    [1, 12.706], [2, 4.303], [3, 3.182], [4, 2.776], [5, 2.571],
-    [6, 2.447], [7, 2.365], [8, 2.306], [9, 2.262], [10, 2.228],
-    [15, 2.131], [20, 2.086], [25, 2.060], [30, 2.042], [40, 2.021],
-    [50, 2.009], [60, 2.000], [80, 1.990], [100, 1.984], [120, 1.980],
+    [1, 12.706],
+    [2, 4.303],
+    [3, 3.182],
+    [4, 2.776],
+    [5, 2.571],
+    [6, 2.447],
+    [7, 2.365],
+    [8, 2.306],
+    [9, 2.262],
+    [10, 2.228],
+    [15, 2.131],
+    [20, 2.086],
+    [25, 2.06],
+    [30, 2.042],
+    [40, 2.021],
+    [50, 2.009],
+    [60, 2.0],
+    [80, 1.99],
+    [100, 1.984],
+    [120, 1.98]
   ] as const
   for (const [df, expected] of nist) {
     expect(studentTCritical(df), `df=${String(df)}`).toBeCloseTo(expected, 3)
@@ -241,7 +243,7 @@ test('studentTCritical - tracks the 50-digit reference across the grid', () => {
 const perPoint = new Map<number, number>([
   [22, 45],
   [40, 8],
-  [79, 8],
+  [79, 8]
 ])
 
 test('studentTCritical - is exact where the algorithm can be exact', () => {
@@ -298,10 +300,9 @@ test('studentTCritical - converges to the normal quantile as df grows', () => {
 
 test('studentTCritical - strictly decreasing in the degrees of freedom', () => {
   for (const df of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 30, 100, 1000]) {
-    expect(
-      studentTCritical(df + 1),
-      `df=${String(df + 1)} below df=${String(df)}`
-    ).toBeLessThan(studentTCritical(df))
+    expect(studentTCritical(df + 1), `df=${String(df + 1)} below df=${String(df)}`).toBeLessThan(
+      studentTCritical(df)
+    )
   }
 })
 
@@ -326,10 +327,7 @@ test('studentTCritical - reaches the normal quantile for any finite df', () => {
   // The complement is formed as t^2 / (df + t^2) rather than as 1 - u, so
   // the quantile stays accurate far beyond where u would round to 1.
   for (const df of [1e12, 1e15, Number.MAX_SAFE_INTEGER]) {
-    expect(
-      studentTCritical(df),
-      `df=${String(df)}`
-    ).toBeCloseTo(1.959963984540054, 11)
+    expect(studentTCritical(df), `df=${String(df)}`).toBeCloseTo(1.959963984540054, 11)
   }
   // At 1e9 the continued fraction still runs on 1e8-magnitude terms, which
   // costs about three digits; still far better than the removed table, which

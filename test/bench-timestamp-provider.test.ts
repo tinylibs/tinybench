@@ -17,10 +17,10 @@ test('should throw an error if timestampProvider and now are provided as options
         throws: true,
         timestampProvider: {
           fn: () => 100,
-          fromMs: ms => ms,
+          fromMs: (ms) => ms,
           name: 'custom',
-          toMs: ts => ts as number,
-        },
+          toMs: (ts) => ts as number
+        }
       })
   ).toThrow('Cannot set both `now` and `timestampProvider` options')
 })
@@ -28,7 +28,7 @@ test('should throw an error if timestampProvider and now are provided as options
 test('should convert now function to custom timestampProvider', () => {
   const bench = new Bench({
     now: () => 100,
-    throws: true,
+    throws: true
   })
 
   expect(bench.timestampProvider.fn()).toBe(100)
@@ -44,10 +44,10 @@ test('when custom timestamp with internal bigint logic, should still return numb
     throws: true,
     timestampProvider: {
       fn: () => 100n,
-      fromMs: ms => BigInt(ms * 1e6),
+      fromMs: (ms) => BigInt(ms * 1e6),
       name: 'custom-bigint',
-      toMs: ts => Number(ts) / 1e6,
-    },
+      toMs: (ts) => Number(ts) / 1e6
+    }
   })
 
   expect(bench.timestampProvider.fn()).toBe(100n)
@@ -59,7 +59,7 @@ test('when custom timestamp with internal bigint logic, should still return numb
 test('verify performanceNow', () => {
   const bench = new Bench({
     throws: true,
-    timestampProvider: 'performanceNow',
+    timestampProvider: 'performanceNow'
   })
 
   expect(bench.timestampProvider.name).toBe('performanceNow')
@@ -70,7 +70,7 @@ test('verify performanceNow', () => {
 test('verify hrtimeNow', () => {
   const bench = new Bench({
     throws: true,
-    timestampProvider: 'hrtimeNow',
+    timestampProvider: 'hrtimeNow'
   })
 
   expect(bench.timestampProvider.name).toBe('hrtimeNow')
@@ -84,10 +84,10 @@ test('create dateNow like example', () => {
     throws: true,
     timestampProvider: {
       fn: () => Date.now(),
-      fromMs: ms => ms,
+      fromMs: (ms) => ms,
       name: 'dateNow',
-      toMs: ts => ts as number,
-    },
+      toMs: (ts) => ts as number
+    }
   })
 
   expect(bench.timestampProvider.name).toBe('dateNow')
@@ -117,7 +117,7 @@ class StatefulTimestampProvider implements TimestampProvider {
 
 test.each(['sync', 'async', 'concurrent'] as const)(
   'preserves custom timestamp provider receiver (%s)',
-  async mode => {
+  async (mode) => {
     const timestampProvider = new StatefulTimestampProvider()
     const bench = new Bench({
       ...(mode === 'concurrent' ? { concurrency: 'task', threshold: 1 } : {}),
@@ -125,13 +125,13 @@ test.each(['sync', 'async', 'concurrent'] as const)(
       throws: true,
       time: mode === 'concurrent' ? 100 : 0,
       timestampProvider,
-      warmup: false,
+      warmup: false
     })
 
     expect(bench.timestampProvider).toBe(timestampProvider)
     expect(bench.now()).toBe(1)
     bench.add('task', mode === 'async' ? () => Promise.resolve(1) : () => 1, {
-      async: mode === 'async',
+      async: mode === 'async'
     })
 
     if (mode === 'sync') bench.runSync()
@@ -146,16 +146,14 @@ test.each(['sync', 'async', 'concurrent'] as const)(
 
 test('calibrates a stateful timestamp provider', () => {
   const timestampProvider = new StatefulTimestampProvider()
-  expect(
-    calibrateTimerOverhead(timestampProvider, { pairs: 4, warmupPairs: 2 })
-  ).toBe(1)
+  expect(calibrateTimerOverhead(timestampProvider, { pairs: 4, warmupPairs: 2 })).toBe(1)
   const bench = new Bench({
     iterations: 2,
     subtractTimerOverhead: true,
     throws: true,
     time: 0,
     timestampProvider,
-    warmup: false,
+    warmup: false
   })
   expect(bench.timerOverhead).toBe(1)
   bench.add('task', () => 1, { async: false })

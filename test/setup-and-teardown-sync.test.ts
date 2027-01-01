@@ -18,7 +18,7 @@ test('setup and teardown (sync)', () => {
     iterations: 32,
     setup,
     teardown,
-    time: 100,
+    time: 100
   })
   bench.add('foo', () => {
     // noop
@@ -50,7 +50,7 @@ test('setup and teardown (sync) - async setup throws (warmup path)', () => {
       phases.push(mode)
       return Promise.resolve()
     },
-    time: 100,
+    time: 100
   })
   bench.add('foo', () => {
     // noop
@@ -71,7 +71,7 @@ test('setup and teardown (sync) - async setup throws (run path)', () => {
       return Promise.resolve()
     },
     time: 100,
-    warmup: false,
+    warmup: false
   })
   bench.add('foo', () => {
     // noop
@@ -94,7 +94,7 @@ test('setup and teardown (sync) - async teardown throws (warmup path)', () => {
       phases.push(mode)
       return Promise.resolve()
     },
-    time: 100,
+    time: 100
   })
   bench.add('foo', () => {
     // noop
@@ -118,7 +118,7 @@ test('setup and teardown (sync) - async teardown throws (run path)', () => {
       return Promise.resolve()
     },
     time: 100,
-    warmup: false,
+    warmup: false
   })
   bench.add('foo', () => {
     // noop

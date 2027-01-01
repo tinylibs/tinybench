@@ -12,7 +12,7 @@ type BencherMetricFormat = Record<string, BencherBenchmark>
 
 const toMetric = (
   statistics: Statistics,
-  convert: (value: number) => number = value => value
+  convert: (value: number) => number = (value) => value
 ): BencherMetric => {
   const value = convert(statistics.mean)
   const marginOfError = convert(statistics.moe)
@@ -22,7 +22,7 @@ const toMetric = (
   return {
     lower_value: Math.max(0, value - marginOfError),
     upper_value: value + marginOfError,
-    value,
+    value
   }
 }
 
@@ -39,8 +39,8 @@ const toBencherMetricFormat = (tasks: readonly Task[]): BencherMetricFormat => {
       task.name,
       {
         latency: toMetric(result.latency, mToNs),
-        throughput: toMetric(result.throughput),
-      },
+        throughput: toMetric(result.throughput)
+      }
     ])
   }
 
@@ -49,9 +49,7 @@ const toBencherMetricFormat = (tasks: readonly Task[]): BencherMetricFormat => {
 
 const bench = new Bench({ time: 100 })
 
-bench
-  .add('faster task', () => 1 + 1)
-  .add('slower task', () => Math.sqrt(2))
+bench.add('faster task', () => 1 + 1).add('slower task', () => Math.sqrt(2))
 
 await bench.run()
 

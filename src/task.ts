@@ -15,7 +15,7 @@ import type {
   TimerSaturationReason,
   TimestampFn,
   TimestampProvider,
-  TimestampValue,
+  TimestampValue
 } from './types'
 
 import { markHandledAndDetect } from './async'
@@ -31,7 +31,7 @@ import {
   medianAbsoluteDeviation,
   sortSamples,
   toError,
-  withConcurrency,
+  withConcurrency
 } from './utils'
 
 /**
@@ -131,13 +131,15 @@ export class Task extends EventTarget {
     type: K,
     listener: EventListener<K, 'task'> | EventListenerObject<K, 'task'> | null,
     options?: AddEventListenerOptionsArgument
-  ) => void) & EventTarget['addEventListener']
+  ) => void) &
+    EventTarget['addEventListener']
 
   declare removeEventListener: (<K extends TaskEvents>(
     type: K,
     listener: EventListener<K, 'task'> | EventListenerObject<K, 'task'> | null,
     options?: RemoveEventListenerOptionsArgument
-  ) => void) & EventTarget['removeEventListener']
+  ) => void) &
+    EventTarget['removeEventListener']
 
   /**
    * Sample-based timer-resolution heuristic for the last run. Returns the
@@ -164,14 +166,12 @@ export class Task extends EventTarget {
    * The result of the task.
    * @returns The task result including state, statistics, and runtime information
    */
-  get result (): TaskResult &
-    TaskResultRuntimeInfo &
-    TaskResultTimestampProviderInfo {
+  get result (): TaskResult & TaskResultRuntimeInfo & TaskResultTimestampProviderInfo {
     return {
       ...this.#result,
       runtime: this.#bench.runtime,
       runtimeVersion: this.#bench.runtimeVersion,
-      timestampProviderName: this.#bench.timestampProvider.name,
+      timestampProviderName: this.#bench.timestampProvider.name
     }
   }
 
@@ -282,7 +282,7 @@ export class Task extends EventTarget {
         this.#onAbort()
       } else {
         this.#signal.addEventListener('abort', this.#onAbort.bind(this), {
-          once: true,
+          once: true
         })
       }
     }
@@ -292,7 +292,7 @@ export class Task extends EventTarget {
         this.#onAbort()
       } else {
         this.#bench.signal.addEventListener('abort', this.#onAbort.bind(this), {
-          once: true,
+          once: true
         })
       }
     }
@@ -326,7 +326,7 @@ export class Task extends EventTarget {
     const {
       error,
       overriddenIndices,
-      samples: latencySamples,
+      samples: latencySamples
     } = await this.#benchmark('run', this.#bench.time, this.#bench.iterations)
     await this.#bench.teardown(this, 'run')
 
@@ -344,10 +344,7 @@ export class Task extends EventTarget {
       return this
     }
 
-    assert(
-      this.#bench.concurrency === null,
-      'Cannot use `concurrency` option when using `runSync`'
-    )
+    assert(this.#bench.concurrency === null, 'Cannot use `concurrency` option when using `runSync`')
     this.#result = startedTaskResult
     this.dispatchEvent(new BenchEvent('start', this))
 
@@ -359,7 +356,7 @@ export class Task extends EventTarget {
     const {
       error,
       overriddenIndices,
-      samples: latencySamples,
+      samples: latencySamples
     } = this.#benchmarkSync('run', this.#bench.time, this.#bench.iterations)
 
     assertSyncResult(
@@ -420,11 +417,7 @@ export class Task extends EventTarget {
     this.#postWarmup(error)
   }
 
-  async #benchmark (
-    mode: HookMode,
-    time: number,
-    iterations: number
-  ): Promise<BenchmarkResult> {
+  async #benchmark (mode: HookMode, time: number, iterations: number): Promise<BenchmarkResult> {
     try {
       if (this.#fnOpts.beforeAll) {
         await this.#fnOpts.beforeAll.call(this, mode)
@@ -444,9 +437,8 @@ export class Task extends EventTarget {
             await this.#fnOpts.beforeEach.call(this, mode)
           }
 
-          const { iterationCost, overridden, taskTime } = this.#async !== false
-            ? await this.#measure(sequential)
-            : this.#measureSync(sequential)
+          const { iterationCost, overridden, taskTime } =
+            this.#async !== false ? await this.#measure(sequential) : this.#measureSync(sequential)
 
           const idx = samples.push(taskTime) - 1
           if (overridden) overriddenIndices.add(idx)
@@ -468,16 +460,13 @@ export class Task extends EventTarget {
           await withConcurrency({
             fn: benchmarkTask,
             iterations,
-            iterationsName:
-              mode === 'warmup' ? '`warmupIterations`' : '`iterations`',
+            iterationsName: mode === 'warmup' ? '`warmupIterations`' : '`iterations`',
             limit: this.#bench.threshold,
             limitName: '`threshold`',
             minimumLimit: 1,
-            signal: [this.#signal, this.#bench.signal].filter(
-              signal => signal != null
-            ),
+            signal: [this.#signal, this.#bench.signal].filter((signal) => signal != null),
             time,
-            timestampProvider: this.#timestampProvider,
+            timestampProvider: this.#timestampProvider
           })
           // A signal listener may have suppressed our abort listener.
           this.#syncAborted()
@@ -490,12 +479,10 @@ export class Task extends EventTarget {
           // budget, so a negative sample from a decreasing clock
           // cannot reactivate a disabled (`time: 0`) budget. When the
           // signal is already aborted, no budget is read at all.
-          const minimumIterations =
-            mode === 'run' ? Math.max(iterations, 1) : iterations
+          const minimumIterations = mode === 'run' ? Math.max(iterations, 1) : iterations
           while (
             // eslint-disable-next-line no-unmodified-loop-condition
-            ((time > 0 && totalTime < time) ||
-              samples.length < minimumIterations) &&
+            ((time > 0 && totalTime < time) || samples.length < minimumIterations) &&
             !this.#syncAborted()
           ) {
             await benchmarkTask()
@@ -519,11 +506,7 @@ export class Task extends EventTarget {
    * @param iterations - the amount of iterations to run the benchmark
    * @returns the error if any, and the samples if any
    */
-  #benchmarkSync (
-    mode: HookMode,
-    time: number,
-    iterations: number
-  ): BenchmarkResult {
+  #benchmarkSync (mode: HookMode, time: number, iterations: number): BenchmarkResult {
     try {
       if (this.#fnOpts.beforeAll) {
         assertSyncResult(
@@ -570,12 +553,10 @@ export class Task extends EventTarget {
         // cannot skip the `afterAll` hooks (see #benchmark).
         if (!this.#syncAborted()) {
           assertValidBudgets(mode, time, iterations, true)
-          const minimumIterations =
-            mode === 'run' ? Math.max(iterations, 1) : iterations
+          const minimumIterations = mode === 'run' ? Math.max(iterations, 1) : iterations
           while (
             // eslint-disable-next-line no-unmodified-loop-condition
-            ((time > 0 && totalTime < time) ||
-              samples.length < minimumIterations) &&
+            ((time > 0 && totalTime < time) || samples.length < minimumIterations) &&
             !this.#syncAborted()
           ) {
             benchmarkTask()
@@ -644,14 +625,9 @@ export class Task extends EventTarget {
     const taskStart = this.#timestampFn() as unknown as number
     // eslint-disable-next-line no-useless-call
     const fnResult = this.#fn.call(this)
-    const taskTime = this.#timestampToMs(
-      (this.#timestampFn() as unknown as number) - taskStart
-    )
+    const taskTime = this.#timestampToMs((this.#timestampFn() as unknown as number) - taskStart)
 
-    assertSyncResult(
-      fnResult,
-      'task function must be sync when using `runSync()`'
-    )
+    assertSyncResult(fnResult, 'task function must be sync when using `runSync()`')
     const iterationCost = collectIterationCost
       ? getOverriddenIterationCostFromFnResult(fnResult)
       : undefined
@@ -668,11 +644,7 @@ export class Task extends EventTarget {
    */
   #onAbort (): void {
     this.#aborted = true
-    if (
-      abortableStates.includes(
-        this.#result.state as (typeof abortableStates)[number]
-      )
-    ) {
+    if (abortableStates.includes(this.#result.state as (typeof abortableStates)[number])) {
       this.#result = abortedTaskResult
       const ev = new BenchEvent('abort', this)
       this.dispatchEvent(ev)
@@ -728,7 +700,7 @@ export class Task extends EventTarget {
   #processRunResult ({
     error,
     latencySamples,
-    overriddenIndices,
+    overriddenIndices
   }: {
     error: Error | undefined
     latencySamples: number[] | undefined
@@ -766,10 +738,7 @@ export class Task extends EventTarget {
       sortSamples(latencySamples)
 
       // Phase 4 — Final statistics on (possibly corrected) sorted samples.
-      const latencyStatistics = computeStatistics(
-        latencySamples,
-        this.#retainSamples
-      )
+      const latencyStatistics = computeStatistics(latencySamples, this.#retainSamples)
 
       // Phase 5 — Resolution diagnostic and saturation classification on the
       // measured-only subset (sorted). Excluding `overriddenDuration` samples
@@ -778,10 +747,7 @@ export class Task extends EventTarget {
       let saturationReason: TimerSaturationReason | undefined
       if (!hasAnyOverridden) {
         this.#detectedResolution = estimateResolution(latencySamples)
-        saturationReason = classifyTimerSaturation(
-          latencySamples,
-          latencyStatistics.mad
-        )
+        saturationReason = classifyTimerSaturation(latencySamples, latencyStatistics.mad)
       } else if (isValidSamples(measuredOnly)) {
         sortSamples(measuredOnly)
         this.#detectedResolution = estimateResolution(measuredOnly)
@@ -803,17 +769,12 @@ export class Task extends EventTarget {
           totalTime += sample
           throughputSamples.push(1000 / sample)
         } else {
-          throughputSamples.push(
-            latencyStatisticsMean === 0 ? 0 : 1000 / latencyStatisticsMean
-          )
+          throughputSamples.push(latencyStatisticsMean === 0 ? 0 : 1000 / latencyStatisticsMean)
         }
       }
 
       sortSamples(throughputSamples)
-      const throughputStatistics = computeStatistics(
-        throughputSamples,
-        this.#retainSamples
-      )
+      const throughputStatistics = computeStatistics(throughputSamples, this.#retainSamples)
 
       /* eslint-disable perfectionist/sort-objects */
       this.#result = {
@@ -821,7 +782,7 @@ export class Task extends EventTarget {
         latency: latencyStatistics,
         period: totalTime / this.runs,
         throughput: throughputStatistics,
-        totalTime,
+        totalTime
       }
       /* eslint-enable perfectionist/sort-objects */
 
@@ -839,7 +800,7 @@ export class Task extends EventTarget {
       /* eslint-disable perfectionist/sort-objects */
       this.#result = {
         state: 'errored',
-        error,
+        error
       }
       /* eslint-enable perfectionist/sort-objects */
       const ev = new BenchEvent('error', this, error)
@@ -865,10 +826,7 @@ export class Task extends EventTarget {
    * @returns whether the task is aborted
    */
   #syncAborted (): boolean {
-    if (
-      !this.#aborted &&
-      (this.#signal?.aborted || this.#bench.signal?.aborted)
-    ) {
+    if (!this.#aborted && (this.#signal?.aborted || this.#bench.signal?.aborted)) {
       // Dispatch on the flip so a suppressed listener cannot lose the event.
       this.#onAbort()
     }
@@ -891,9 +849,7 @@ const isValidDuration = (value: unknown): value is number =>
  * @param fnResult - The result of the task function
  * @returns The declared duration in milliseconds, otherwise undefined
  */
-function getOverriddenDurationFromFnResult (
-  fnResult: unknown
-): number | undefined {
+function getOverriddenDurationFromFnResult (fnResult: unknown): number | undefined {
   if (fnResult == null || typeof fnResult !== 'object') {
     return undefined
   }
@@ -921,9 +877,7 @@ function getOverriddenDurationFromFnResult (
  * @param fnResult - The result of the task function
  * @returns The declared cost in milliseconds, otherwise undefined
  */
-function getOverriddenIterationCostFromFnResult (
-  fnResult: unknown
-): number | undefined {
+function getOverriddenIterationCostFromFnResult (fnResult: unknown): number | undefined {
   if (fnResult == null || typeof fnResult !== 'object') {
     return undefined
   }

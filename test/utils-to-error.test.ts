@@ -27,7 +27,7 @@ test('toError - string message does not depend on a replaced globalThis.String',
     configurable: true,
     enumerable: false,
     value: () => 'replaced',
-    writable: true,
+    writable: true
   })
   try {
     expect(toError('boom').message).toBe('boom')
@@ -80,7 +80,7 @@ test('toError - message getter throws', () => {
   const hostile = {
     get message (): string {
       throw new Error('getter boom')
-    },
+    }
   }
   expect(toError(hostile)).toBeInstanceOf(Error)
   expect(toError(hostile).message).toBe('')
@@ -96,18 +96,21 @@ test('toError - function name getter throws', () => {
   const hostile = Object.defineProperty(() => 1, 'name', {
     get () {
       throw new Error('name boom')
-    },
+    }
   })
   expect(toError(hostile)).toBeInstanceOf(Error)
   expect(toError(hostile).message).toBe('')
 })
 
 test('toError - proxy trap throws', () => {
-  const hostile = new Proxy({}, {
-    get () {
-      throw new Error('proxy boom')
-    },
-  })
+  const hostile = new Proxy(
+    {},
+    {
+      get () {
+        throw new Error('proxy boom')
+      }
+    }
+  )
   expect(toError(hostile)).toBeInstanceOf(Error)
   expect(toError(hostile).message).toBe('')
 })

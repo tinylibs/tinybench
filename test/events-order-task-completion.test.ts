@@ -3,24 +3,30 @@ import { expect, test } from 'vitest'
 import { Bench, type Task } from '../src'
 import { asyncSleep, sleep } from './utils'
 
-test.each(['async', 'sync'] as const)('events order at task completion (%s)', async mode => {
+test.each(['async', 'sync'] as const)('events order at task completion (%s)', async (mode) => {
   const bench = new Bench({ iterations: 16, time: 100 })
 
   bench
-    .add('foo', mode === 'async'
-      ? async () => {
-        await asyncSleep(25)
-      }
-      : () => {
-          sleep(25)
-        })
-    .add('bar', mode === 'async'
-      ? async () => {
-        await asyncSleep(50)
-      }
-      : () => {
-          sleep(50)
-        })
+    .add(
+      'foo',
+      mode === 'async'
+        ? async () => {
+          await asyncSleep(25)
+        }
+        : () => {
+            sleep(25)
+          }
+    )
+    .add(
+      'bar',
+      mode === 'async'
+        ? async () => {
+          await asyncSleep(50)
+        }
+        : () => {
+            sleep(50)
+          }
+    )
 
   const events: string[] = []
 

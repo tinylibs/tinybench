@@ -42,7 +42,7 @@ bench
     return sum
   })
   .add('slower task', async () => {
-    await new Promise(resolve => setTimeout(resolve, 1)) // we wait 1ms :)
+    await new Promise((resolve) => setTimeout(resolve, 1)) // we wait 1ms :)
   })
 
 await bench.run()
@@ -91,14 +91,14 @@ Both the `Task` and `Bench` classes extend the `EventTarget` object. So you can 
 ```js
 // runs on each benchmark task's cycle
 bench.addEventListener('cycle', (evt) => {
-  const task = evt.task;
-});
+  const task = evt.task
+})
 
 // runs when timer saturation is detected for a task's measured samples
 bench.addEventListener('warning', (evt) => {
-  const task = evt.task;
-  const reason = evt.reason; // 'zero-dominated' | 'low-distinct' | 'zero-mad'
-});
+  const task = evt.task
+  const reason = evt.reason // 'zero-dominated' | 'low-distinct' | 'zero-mad'
+})
 ```
 
 #### [`TaskEvents`](https://tinylibs.github.io/tinybench/types/TaskEvents.html)
@@ -106,8 +106,8 @@ bench.addEventListener('warning', (evt) => {
 ```js
 // runs only on this benchmark task's cycle
 task.addEventListener('cycle', (evt) => {
-  const task = evt.task;
-});
+  const task = evt.task
+})
 ```
 
 ### [`BenchEvent`](https://tinylibs.github.io/tinybench/interfaces/BenchEvent.html)
@@ -177,18 +177,22 @@ const bench = new Bench({
   warmupIterations: 2,
   setup: () => {
     values = input.slice()
-  },
+  }
 })
 
-bench.add('sort mutable data', () => {
-  values.sort()
-  checksum += values[0]
-}, {
-  async: false,
-  beforeEach: () => {
-    values.set(input)
+bench.add(
+  'sort mutable data',
+  () => {
+    values.sort()
+    checksum += values[0]
   },
-})
+  {
+    async: false,
+    beforeEach: () => {
+      values.set(input)
+    }
+  }
+)
 
 await bench.run()
 console.log(checksum) // 6: two warmup calls and four measured calls
@@ -219,13 +223,17 @@ synchronous task, `Task.warmupSync()` still warms it explicitly:
 ```ts
 import { Bench } from 'tinybench'
 
-function createBench () {
+function createBench() {
   const input = '{"value":42}'
   let checksum = 0
   const bench = new Bench({ warmup: false, time: 0, iterations: 1 })
-  bench.add('parse', () => {
-    checksum += JSON.parse(input).value
-  }, { async: false })
+  bench.add(
+    'parse',
+    () => {
+      checksum += JSON.parse(input).value
+    },
+    { async: false }
+  )
   return { bench, getChecksum: () => checksum }
 }
 
@@ -263,7 +271,7 @@ short operations, see the batching example in
 ```ts
 const bench = new Bench({
   concurrency: 'task', // The concurrency mode to determine how tasks are run.
-  threshold: 10, // Maximum concurrent iterations within a task. Defaults to Infinity.
+  threshold: 10 // Maximum concurrent iterations within a task. Defaults to Infinity.
 })
 await bench.run()
 ```
@@ -313,7 +321,7 @@ const defaultConverter: ConsoleTableConverter = (task: Task): Record<string, num
           'Latency med (ns)': `${formatNumber(mToNs(task.result.latency.p50))} \xb1 ${formatNumber(mToNs(task.result.latency.mad))}`,
           'Throughput avg (ops/s)': `${Math.round(task.result.throughput.mean).toString()} \xb1 ${formatNumber(task.result.throughput.rme)}%`,
           'Throughput med (ops/s)': `${Math.round(task.result.throughput.p50).toString()} \xb1 ${Math.round(task.result.throughput.mad).toString()}`,
-          Samples: task.result.latency.samplesCount,
+          Samples: task.result.latency.samplesCount
         }
       : state !== 'errored'
         ? {
@@ -322,15 +330,15 @@ const defaultConverter: ConsoleTableConverter = (task: Task): Record<string, num
             'Throughput avg (ops/s)': 'N/A',
             'Throughput med (ops/s)': 'N/A',
             Samples: 'N/A',
-            Remarks: state,
+            Remarks: state
           }
         : {
             Error: task.result.error.message,
-            Stack: task.result.error.stack ?? 'N/A',
+            Stack: task.result.error.stack ?? 'N/A'
           }),
     ...(state === 'aborted-with-statistics' && {
-      Remarks: state,
-    }),
+      Remarks: state
+    })
   }
 }
 
@@ -384,7 +392,7 @@ precise available timestamp provider based on the runtime.
 import { Bench } from 'tinybench'
 
 const bench = new Bench({
-  timestampProvider: 'hrtimeNow', // or 'performanceNow', 'bunNanoseconds', 'auto'
+  timestampProvider: 'hrtimeNow' // or 'performanceNow', 'bunNanoseconds', 'auto'
 })
 ```
 
@@ -398,12 +406,12 @@ import { Bench, type TimestampProvider } from 'tinybench'
 const dateNowTimestampProvider: TimestampProvider = {
   name: 'dateNow', // name of the provider
   fn: Date.now, // function that returns the current timestamp
-  toMs: ts => Number(ts), // convert the timestamp to milliseconds
-  fromMs: ts => ts, // convert milliseconds to the format used by fn()
+  toMs: (ts) => Number(ts), // convert the timestamp to milliseconds
+  fromMs: (ts) => ts // convert milliseconds to the format used by fn()
 }
 
 const bench = new Bench({
-  timestampProvider: dateNowTimestampProvider,
+  timestampProvider: dateNowTimestampProvider
 })
 ```
 
@@ -414,7 +422,7 @@ It will be converted to a `TimestampProvider` internally.
 import { Bench } from 'tinybench'
 
 const bench = new Bench({
-  now: Date.now,
+  now: Date.now
 })
 ```
 
@@ -444,7 +452,7 @@ import { calibrateTimerOverhead, hrtimeNowTimestampProvider } from 'tinybench'
 const overhead = calibrateTimerOverhead(hrtimeNowTimestampProvider, {
   estimator: 'p05',
   pairs: 1024,
-  warmupPairs: 64,
+  warmupPairs: 64
 })
 ```
 
@@ -511,17 +519,21 @@ let checksum = 0
 
 const bench = new Bench({ warmup: false, time: 20, iterations: 4 })
 
-bench.add('batched', () => {
-  const start = bench.now()
-  for (let i = 0; i < innerCalls; i++) {
-    checksum += JSON.parse(input).value
-  }
-  const elapsedMs = bench.now() - start
-  return {
-    overriddenDuration: elapsedMs / innerCalls, // mean per call in this batch
-    overriddenIterationCost: elapsedMs, // budget cost of the iteration
-  } satisfies FnReturnedObject
-}, { async: false })
+bench.add(
+  'batched',
+  () => {
+    const start = bench.now()
+    for (let i = 0; i < innerCalls; i++) {
+      checksum += JSON.parse(input).value
+    }
+    const elapsedMs = bench.now() - start
+    return {
+      overriddenDuration: elapsedMs / innerCalls, // mean per call in this batch
+      overriddenIterationCost: elapsedMs // budget cost of the iteration
+    } satisfies FnReturnedObject
+  },
+  { async: false }
+)
 
 await bench.run()
 console.log(checksum) // every batch contributes `innerCalls` parsed values
@@ -583,7 +595,7 @@ both the task and the bench when more than half are zero, fewer than
 [`TimerSaturationReason`](https://tinylibs.github.io/tinybench/types/TimerSaturationReason.html):
 
 ```ts
-bench.addEventListener('warning', evt => {
+bench.addEventListener('warning', (evt) => {
   console.warn(`timer-saturated: ${evt.task?.name} — ${evt.reason}`)
 })
 ```
@@ -661,7 +673,7 @@ const bench = new Bench({ time: 10000 }) // Long-running benchmark
 bench.add(
   'long task',
   async () => {
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
   },
   { signal: controller.signal }
 )

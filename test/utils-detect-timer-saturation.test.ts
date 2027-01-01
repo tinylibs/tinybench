@@ -4,35 +4,24 @@ import type { SortedSamples } from '../src/types'
 
 import { classifyTimerSaturation, detectTimerSaturation } from '../src/utils'
 
-const asSorted = (arr: number[]): SortedSamples =>
-  arr as unknown as SortedSamples
+const asSorted = (arr: number[]): SortedSamples => arr as unknown as SortedSamples
 
 test('detectTimerSaturation returns false for n below the minimum threshold', () => {
   expect(detectTimerSaturation(asSorted([1]), 0)).toBe(false)
-  expect(detectTimerSaturation(asSorted([1, 1, 1, 1, 1, 1, 1, 1, 1]), 0)).toBe(
-    false
-  )
+  expect(detectTimerSaturation(asSorted([1, 1, 1, 1, 1, 1, 1, 1, 1]), 0)).toBe(false)
 })
 
 test('detectTimerSaturation flags more than half zero samples (criterion A)', () => {
-  expect(
-    detectTimerSaturation(asSorted([0, 0, 0, 0, 0, 0, 1, 2, 3, 4]), 0)
-  ).toBe(true)
+  expect(detectTimerSaturation(asSorted([0, 0, 0, 0, 0, 0, 1, 2, 3, 4]), 0)).toBe(true)
 })
 
 test('detectTimerSaturation does not flag exactly half zero samples', () => {
-  expect(
-    detectTimerSaturation(asSorted([0, 0, 0, 0, 0, 1, 2, 3, 4, 5]), 1)
-  ).toBe(false)
+  expect(detectTimerSaturation(asSorted([0, 0, 0, 0, 0, 1, 2, 3, 4, 5]), 1)).toBe(false)
 })
 
 test('detectTimerSaturation flags degenerate distinct counts (criterion B)', () => {
-  expect(
-    detectTimerSaturation(asSorted(new Array<number>(64).fill(1)), 0)
-  ).toBe(true)
-  const halfHalf = new Array<number>(500)
-    .fill(1)
-    .concat(new Array<number>(500).fill(2))
+  expect(detectTimerSaturation(asSorted(new Array<number>(64).fill(1)), 0)).toBe(true)
+  const halfHalf = new Array<number>(500).fill(1).concat(new Array<number>(500).fill(2))
   expect(detectTimerSaturation(asSorted(halfHalf), 0.5)).toBe(true)
 })
 
@@ -57,21 +46,17 @@ test('detectTimerSaturation does not flag healthy spread samples', () => {
 
 test('classifyTimerSaturation returns undefined for n below the minimum threshold', () => {
   expect(classifyTimerSaturation(asSorted([1]), 0)).toBeUndefined()
-  expect(
-    classifyTimerSaturation(asSorted([1, 1, 1, 1, 1, 1, 1, 1, 1]), 0)
-  ).toBeUndefined()
+  expect(classifyTimerSaturation(asSorted([1, 1, 1, 1, 1, 1, 1, 1, 1]), 0)).toBeUndefined()
 })
 
 test("classifyTimerSaturation returns 'zero-dominated' for criterion A", () => {
-  expect(
-    classifyTimerSaturation(asSorted([0, 0, 0, 0, 0, 0, 1, 2, 3, 4]), 0)
-  ).toBe('zero-dominated')
+  expect(classifyTimerSaturation(asSorted([0, 0, 0, 0, 0, 0, 1, 2, 3, 4]), 0)).toBe(
+    'zero-dominated'
+  )
 })
 
 test("classifyTimerSaturation returns 'low-distinct' for criterion B", () => {
-  expect(
-    classifyTimerSaturation(asSorted(new Array<number>(64).fill(1)), 0)
-  ).toBe('low-distinct')
+  expect(classifyTimerSaturation(asSorted(new Array<number>(64).fill(1)), 0)).toBe('low-distinct')
 })
 
 test("classifyTimerSaturation returns 'zero-mad' for criterion C", () => {
@@ -100,29 +85,17 @@ const zeroMadSamples = (medianRepeats: number): number[] => {
 }
 
 test("classifyTimerSaturation withholds 'zero-mad' at the n = 100 boundary", () => {
-  expect(
-    classifyTimerSaturation(asSorted(zeroMadSamples(60)), 0)
-  ).toBeUndefined()
+  expect(classifyTimerSaturation(asSorted(zeroMadSamples(60)), 0)).toBeUndefined()
 })
 
 test("classifyTimerSaturation fires 'zero-mad' just past the boundary (n = 101)", () => {
-  expect(classifyTimerSaturation(asSorted(zeroMadSamples(61)), 0)).toBe(
-    'zero-mad'
-  )
+  expect(classifyTimerSaturation(asSorted(zeroMadSamples(61)), 0)).toBe('zero-mad')
 })
 
 test('classifyTimerSaturation applies the distinct threshold ceiling of 10 at n = 10000', () => {
-  const nineDistinct = Array.from(
-    { length: 10000 },
-    (_, i) => (i % 9) + 1
-  ).sort((a, b) => a - b)
-  expect(classifyTimerSaturation(asSorted(nineDistinct), 1)).toBe(
-    'low-distinct'
-  )
+  const nineDistinct = Array.from({ length: 10000 }, (_, i) => (i % 9) + 1).sort((a, b) => a - b)
+  expect(classifyTimerSaturation(asSorted(nineDistinct), 1)).toBe('low-distinct')
 
-  const tenDistinct = Array.from(
-    { length: 10000 },
-    (_, i) => (i % 10) + 1
-  ).sort((a, b) => a - b)
+  const tenDistinct = Array.from({ length: 10000 }, (_, i) => (i % 10) + 1).sort((a, b) => a - b)
   expect(classifyTimerSaturation(asSorted(tenDistinct), 1)).toBeUndefined()
 })

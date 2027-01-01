@@ -7,7 +7,7 @@ import neostandard, { plugins } from 'neostandard'
 
 export default defineConfig([
   {
-    ignores: ['docs/**', 'package/**', 'type-tests/workerd/**'],
+    ignores: ['docs/**', 'package/**']
   },
   cspellConfigs.recommended,
   {
@@ -32,12 +32,12 @@ export default defineConfig([
               'quickjs',
               'Quii',
               'spidermonkey',
-              'workerd',
-            ],
-          },
-        },
-      ],
-    },
+              'workerd'
+            ]
+          }
+        }
+      ]
+    }
   },
   js.configs.recommended,
   plugins.promise.configs['flat/recommended'],
@@ -48,32 +48,32 @@ export default defineConfig([
         'warn',
         {
           definedTags: ['defaultValue', 'experimental', 'typeParam'],
-          typed: true,
-        },
-      ],
-    },
+          typed: true
+        }
+      ]
+    }
   },
   ...plugins['typescript-eslint'].config(
     {
       extends: [
         ...plugins['typescript-eslint'].configs.strictTypeChecked,
-        ...plugins['typescript-eslint'].configs.stylisticTypeChecked,
+        ...plugins['typescript-eslint'].configs.stylisticTypeChecked
       ],
       languageOptions: {
         parserOptions: {
           projectService: true,
-          tsconfigRootDir: import.meta.dirname,
-        },
-      },
+          tsconfigRootDir: import.meta.dirname
+        }
+      }
     },
     {
       files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
-      ...plugins['typescript-eslint'].configs.disableTypeChecked,
+      ...plugins['typescript-eslint'].configs.disableTypeChecked
     }
   ),
   perfectionist.configs['recommended-natural'],
   ...neostandard({
     noJsx: true,
-    ts: true,
-  }),
+    ts: true
+  })
 ])

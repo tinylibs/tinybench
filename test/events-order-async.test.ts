@@ -9,7 +9,7 @@ test('events order (async)', async () => {
     signal: controller.signal,
     time: 100,
     warmupIterations: 0,
-    warmupTime: 0,
+    warmupTime: 0
   })
   bench
     .add('foo', async () => {
@@ -22,7 +22,7 @@ test('events order (async)', async () => {
       throw new Error('fake')
     })
     .add('abort', async () => {
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      await new Promise((resolve) => setTimeout(resolve, 1000))
     })
 
   const events: string[] = []
@@ -64,7 +64,7 @@ test('events order (async)', async () => {
     events.push('reset')
   })
 
-  bench.addEventListener('cycle', evt => {
+  bench.addEventListener('cycle', (evt) => {
     expect(evt.task).toBeDefined()
     expect(evt.task.name.trim()).not.toBe('')
     events.push('cycle')
@@ -116,7 +116,7 @@ test('events order (async)', async () => {
     'abort',
     'cycle',
     'complete',
-    'reset',
+    'reset'
   ])
 
   const abortTask = bench.getTask('abort')

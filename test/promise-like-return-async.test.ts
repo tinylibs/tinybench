@@ -7,12 +7,12 @@ test('task with promiseLike return (async)', async () => {
 
   bench
     .add('foo', () => ({
-      then: (resolve: () => void) => setTimeout(resolve, 50),
+      then: (resolve: () => void) => setTimeout(resolve, 50)
     }))
     .add('fum', () => ({
-      then: (resolve: () => void) => Promise.resolve(setTimeout(resolve, 50)),
+      then: (resolve: () => void) => Promise.resolve(setTimeout(resolve, 50))
     }))
-    .add('bar', () => new Promise(resolve => setTimeout(resolve, 50)))
+    .add('bar', () => new Promise((resolve) => setTimeout(resolve, 50)))
   await bench.run()
 
   const fooTask = bench.getTask('foo')

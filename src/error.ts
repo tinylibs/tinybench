@@ -8,8 +8,7 @@ import { runtime, runtimeVersion } from './runtime'
 // the stack eagerly on Bun's JSC, running a custom Error.prepareStackTrace
 // before trimming. Shared runtime detection keeps the Bun version fallback
 // aligned with the rest of the package.
-const needsStackProbe =
-  runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
+const needsStackProbe = runtime === 'bun' && /^1\.[0-3]\./.test(runtimeVersion)
 
 /**
  * Throws an error if the condition is false.

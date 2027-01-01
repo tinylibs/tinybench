@@ -1,8 +1,8 @@
 {
   "name": "examples",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "all": "run-s example:*",
     "example:convert-bencher": "tsx src/convert-bencher.ts",
@@ -14,10 +14,10 @@
     "simple-gc:dev": "tsx --watch --expose_gc src/simple-gc.ts",
     "example:simple-bun": "bun run src/simple-bun.ts"
   },
-  "license": "MIT",
   "devDependencies": {
     "@types/bun": "1.5.0",
     "npm-run-all2": "9.1.0",
     "tsx": "4.23.16"
-  }
+  },
+  "packageManager": "pnpm@12.31.0"
 }

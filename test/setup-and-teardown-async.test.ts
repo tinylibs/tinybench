@@ -18,10 +18,10 @@ test('setup and teardown (async)', async () => {
     iterations: 32,
     setup,
     teardown,
-    time: 100,
+    time: 100
   })
   bench.add('foo', async () => {
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
   })
   const fooTask = bench.getTask('foo')
 

@@ -4,8 +4,8 @@ export default defineConfig({
   test: {
     coverage: {
       include: ['src/**/*.ts'],
-      provider: 'v8',
+      provider: 'v8'
     },
-    testTimeout: 10000,
-  },
+    testTimeout: 10000
+  }
 })

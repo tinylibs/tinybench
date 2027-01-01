@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 
 import { Bench, type Task } from '../src'
 
-test.each(['warmup', 'run'])('%s sequential', async mode => {
+test.each(['warmup', 'run'])('%s sequential', async (mode) => {
   const iterations = 1
   const sequentialBench = new Bench({
     iterations,
@@ -12,7 +12,7 @@ test.each(['warmup', 'run'])('%s sequential', async mode => {
     time: 0,
     warmup: mode === 'warmup',
     warmupIterations: iterations,
-    warmupTime: 0,
+    warmupTime: 0
   })
 
   const benchTasks: string[] = []
@@ -49,7 +49,7 @@ test.each(['warmup', 'run'])('%s sequential', async mode => {
       'sample 3',
       'sample 1',
       'sample 2',
-      'sample 3',
+      'sample 3'
     ])
   } else if (mode === 'run') {
     expect(benchTasks).toStrictEqual(['sample 1', 'sample 2', 'sample 3'])
@@ -61,7 +61,7 @@ test.each(['warmup', 'run'])('%s sequential', async mode => {
   expect(tasks[2].name).toBe('sample 3')
 })
 
-test.each(['warmup', 'run'])('%s bench concurrency', async mode => {
+test.each(['warmup', 'run'])('%s bench concurrency', async (mode) => {
   const iterations = 128
   const concurrentBench = new Bench({
     concurrency: 'bench',
@@ -70,7 +70,7 @@ test.each(['warmup', 'run'])('%s bench concurrency', async mode => {
     time: 0,
     warmup: mode === 'warmup',
     warmupIterations: iterations,
-    warmupTime: 0,
+    warmupTime: 0
   })
   expect(concurrentBench.threshold).toBe(Number.POSITIVE_INFINITY)
   expect(concurrentBench.concurrency).toBe('bench')
@@ -106,7 +106,7 @@ test.each(['warmup', 'run'])('%s bench concurrency', async mode => {
   expect(shouldNotBeDefinedFirst2).toBeDefined()
 })
 
-test.each(['warmup', 'run'])('%s task concurrency', async mode => {
+test.each(['warmup', 'run'])('%s task concurrency', async (mode) => {
   const iterations = 16
   const concurrentBench = new Bench({
     concurrency: 'task',
@@ -115,7 +115,7 @@ test.each(['warmup', 'run'])('%s task concurrency', async mode => {
     time: 0,
     warmup: mode === 'warmup',
     warmupIterations: iterations,
-    warmupTime: 0,
+    warmupTime: 0
   })
   expect(concurrentBench.threshold).toBe(Number.POSITIVE_INFINITY)
   expect(concurrentBench.concurrency).toBe('task')

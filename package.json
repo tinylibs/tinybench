@@ -2,17 +2,29 @@
   "name": "tinybench",
   "version": "6.2.6",
   "description": "🔎 A simple, tiny and lightweight benchmarking library!",
-  "type": "module",
-  "packageManager": "pnpm@12.31.0",
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "26.15.1",
-      "onFail": "ignore"
-    }
+  "keywords": [
+    "benchmark",
+    "tiny",
+    "tinylibs"
+  ],
+  "homepage": "https://github.com/tinylibs/tinybench#readme",
+  "bugs": {
+    "url": "https://github.com/tinylibs/tinybench/issues"
   },
-  "engines": {
-    "node": ">=20.0.0"
+  "license": "MIT",
+  "repository": "tinylibs/tinybench",
+  "files": [
+    "dist/**"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "publishConfig": {
     "directory": "package"
@@ -28,30 +40,15 @@
     "typedoc": "typedoc",
     "lint": "eslint --cache --max-warnings 0 src test examples eslint.config.js tsdown.config.ts vitest.config.ts vitest.pretest.config.ts",
     "lint:fix": "eslint --cache --fix --max-warnings 0 src test examples eslint.config.js tsdown.config.ts vitest.config.ts vitest.pretest.config.ts",
+    "lint:type-tests": "pnpm build && eslint --max-warnings 0 type-tests",
+    "fmt": "pnpm build && oxfmt && eslint --cache --fix src test examples type-tests eslint.config.js tsdown.config.ts vitest.config.ts vitest.pretest.config.ts",
+    "fmt:check": "git add -N -A; before=$(git diff | sha256sum); pnpm fmt >/dev/null; after=$(git diff | sha256sum); test \"$before\" = \"$after\" || { echo 'Formatting changed files — run pnpm fmt'; exit 1; }",
     "lint:typedoc": "typedoc --treatWarningsAsErrors --emit none",
     "release": "bumpp package.json --commit --push --tag",
     "ci:pretest": "vitest --config vitest.pretest.config.ts run",
     "test": "vitest run",
     "test:coverage": "vitest --coverage run"
   },
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist/**"
-  ],
-  "repository": "tinylibs/tinybench",
-  "homepage": "https://github.com/tinylibs/tinybench#readme",
-  "bugs": {
-    "url": "https://github.com/tinylibs/tinybench/issues"
-  },
-  "license": "MIT",
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261225.1",
     "@commitlint/cli": "21.3.0",
@@ -70,6 +67,7 @@
     "eslint-plugin-perfectionist": "5.14.0",
     "nano-staged": "1.0.2",
     "neostandard": "0.14.2",
+    "oxfmt": "^0.85.0",
     "simple-git-hooks": "2.14.0",
     "size-limit": "14.3.0",
     "tsdown": "0.23.13",
@@ -77,9 +75,15 @@
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
-  "keywords": [
-    "benchmark",
-    "tinylibs",
-    "tiny"
-  ]
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "ignore"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@12.31.0"
 }

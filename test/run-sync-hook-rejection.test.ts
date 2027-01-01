@@ -6,8 +6,7 @@ import { Bench } from '../src'
 import { markHandled } from '../src/utils'
 import { flushTurns, listenToUnhandledEvents } from './utils'
 
-const rejecting = (): Promise<never> =>
-  Promise.reject(new Error('rejected hook result'))
+const rejecting = (): Promise<never> => Promise.reject(new Error('rejected hook result'))
 
 test('runSync() reads a stateful then getter once and handles rejection', async () => {
   let thenReads = 0
@@ -19,13 +18,13 @@ test('runSync() reads a stateful then getter once and handles rejection', async 
         return undefined
       }
       return () => rejected
-    },
+    }
   }
   const bench = new Bench({
     iterations: 1,
     throws: false,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   bench.add(
     'task',
@@ -54,7 +53,7 @@ test('runSync() retries a throwing then function handed out by the same getter',
     iterations: 1,
     throws: false,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   bench.add('task', () => 1, {
     async: false,
@@ -73,10 +72,10 @@ test('runSync() retries a throwing then function handed out by the same getter',
       }
       Reflect.defineProperty(rejected, 'then', {
         configurable: true,
-        value: thenFn,
+        value: thenFn
       })
       return rejected
-    },
+    }
   })
 
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
@@ -99,7 +98,7 @@ test('a native promise with an accessor then at terminal depth leaks nothing', a
     get: () => {
       reads++
       return Promise.prototype.then.bind(rejected)
-    },
+    }
   })
 
   markHandled(rejected, -2)
@@ -120,8 +119,7 @@ test('a proxy whose then only a get trap exposes leaks nothing at terminal depth
   const value = new Proxy(
     { catch: backing.catch.bind(backing) },
     {
-      get: (target, key): unknown =>
-        key === 'then' ? boundThen : Reflect.get(target, key),
+      get: (target, key): unknown => (key === 'then' ? boundThen : Reflect.get(target, key))
     }
   )
 
@@ -141,7 +139,7 @@ test('an accessor then with a bound catch leaks nothing at terminal depth', asyn
     catch: backing.catch.bind(backing),
     get then (): unknown {
       return boundThen
-    },
+    }
   }
 
   markHandled(value, -2)
@@ -156,7 +154,7 @@ test('a promise overriding then with its own function at terminal depth leaks no
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
   const backing = Promise.reject(new Error('overridden then'))
   const value = Object.assign(Promise.resolve(), {
-    then: backing.then.bind(backing),
+    then: backing.then.bind(backing)
   })
 
   markHandled(value, -2)
@@ -175,7 +173,7 @@ test('a proxy hiding then behind a throwing descriptor trap leaks nothing', asyn
     {
       getOwnPropertyDescriptor: () => {
         throw new Error('descriptor trap')
-      },
+      }
     }
   )
 
@@ -201,7 +199,7 @@ test('a rejected promise whose then getter throws on the first read leaks nothin
         }
       }
       return Promise.prototype.then.bind(rejected)
-    },
+    }
   })
 
   markHandled(rejected)
@@ -218,7 +216,7 @@ test('terminal cleanup terminates on a prototype chain a trap keeps extending', 
     new Proxy(
       {},
       {
-        getPrototypeOf: () => fabricated(),
+        getPrototypeOf: () => fabricated()
       }
     )
 
@@ -230,52 +228,43 @@ test('terminal cleanup terminates on a prototype chain a trap keeps extending', 
   expect(exceptions).toEqual([])
 })
 
-const taskSources = [
-  'fn',
-  'beforeAll',
-  'beforeEach',
-  'afterEach',
-  'afterAll',
-] as const
+const taskSources = ['fn', 'beforeAll', 'beforeEach', 'afterEach', 'afterAll'] as const
 
-test.each(taskSources)(
-  'runSync() keeps a rejecting %s result handled',
-  async (source) => {
-    const bench = new Bench({
-      iterations: 2,
-      throws: false,
-      time: 0,
-      warmup: false,
-    })
-    bench.add(
-      'task',
-      source === 'fn' ? () => rejecting() : () => 1,
-      source === 'fn' ? {} : { [source]: () => rejecting() }
-    )
+test.each(taskSources)('runSync() keeps a rejecting %s result handled', async (source) => {
+  const bench = new Bench({
+    iterations: 2,
+    throws: false,
+    time: 0,
+    warmup: false
+  })
+  bench.add(
+    'task',
+    source === 'fn' ? () => rejecting() : () => 1,
+    source === 'fn' ? {} : { [source]: () => rejecting() }
+  )
 
-    const { reasons, stop } = listenToUnhandledEvents()
-    bench.runSync()
-    await flushTurns(3)
-    stop()
+  const { reasons, stop } = listenToUnhandledEvents()
+  bench.runSync()
+  await flushTurns(3)
+  stop()
 
-    expect(reasons).toEqual([])
-    const expected =
-      source === 'fn'
-        ? 'task function must be sync when using `runSync()`'
-        : `\`${source}\` function must be sync when using \`runSync()\``
-    const result = bench.getTask('task')?.result
-    if (result?.state !== 'errored') {
-      expect.fail(`expected an errored task, got ${String(result?.state)}`)
-    }
-    expect(result.error.message).toBe(expected)
+  expect(reasons).toEqual([])
+  const expected =
+    source === 'fn'
+      ? 'task function must be sync when using `runSync()`'
+      : `\`${source}\` function must be sync when using \`runSync()\``
+  const result = bench.getTask('task')?.result
+  if (result?.state !== 'errored') {
+    expect.fail(`expected an errored task, got ${String(result?.state)}`)
   }
-)
+  expect(result.error.message).toBe(expected)
+})
 
 test.each([
   ['setup', 'run'],
   ['setup', 'warmup'],
   ['teardown', 'run'],
-  ['teardown', 'warmup'],
+  ['teardown', 'warmup']
 ] as const)(
   'runSync() keeps a rejecting bench %s result handled during %s',
   async (source, phase) => {
@@ -290,7 +279,7 @@ test.each([
       time: 0,
       warmup: phase === 'warmup',
       warmupIterations: 2,
-      warmupTime: 0,
+      warmupTime: 0
     })
     bench.add('task', () => 1)
 
@@ -307,9 +296,7 @@ test.each([
 
     expect(reasons).toEqual([])
     expect(modes).toEqual([phase])
-    expect(thrown?.message).toBe(
-      `\`${source}\` function must be sync when using \`runSync()\``
-    )
+    expect(thrown?.message).toBe(`\`${source}\` function must be sync when using \`runSync()\``)
   }
 )
 
@@ -318,14 +305,10 @@ test('a task returning a thenable whose `then` call rejects leaks no unhandled r
     then (resolve: (value?: unknown) => void): Promise<void> {
       resolve(undefined)
       return Promise.reject(new Error('late'))
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
-  bench.add(
-    'task',
-    () => thenable,
-    { async: false }
-  )
+  bench.add('task', () => thenable, { async: false })
 
   const { reasons, stop } = listenToUnhandledEvents()
   await bench.run()
@@ -335,9 +318,9 @@ test('a task returning a thenable whose `then` call rejects leaks no unhandled r
   expect(reasons).toEqual([])
   expect(bench.getTask('task')?.result).toMatchObject({
     error: {
-      message: 'task function must be sync when using `runSync()`',
+      message: 'task function must be sync when using `runSync()`'
     },
-    state: 'errored',
+    state: 'errored'
   })
 })
 
@@ -345,11 +328,11 @@ test('a thenable fulfilling with a rejected promise leaks no unhandled rejection
   const thenable = {
     then (resolve: (value: unknown) => void): void {
       resolve(Promise.reject(new Error('nested')))
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => thenable, {
-    async: false,
+    async: false
   })
 
   const { reasons, stop } = listenToUnhandledEvents()
@@ -360,9 +343,9 @@ test('a thenable fulfilling with a rejected promise leaks no unhandled rejection
   expect(reasons).toEqual([])
   expect(bench.getTask('task')?.result).toMatchObject({
     error: {
-      message: 'task function must be sync when using `runSync()`',
+      message: 'task function must be sync when using `runSync()`'
     },
-    state: 'errored',
+    state: 'errored'
   })
 })
 
@@ -372,7 +355,7 @@ test.each(['overriddenDuration', 'overriddenIterationCost'] as const)(
     const thenable = {
       then (resolve: (value: unknown) => void): void {
         resolve(Promise.reject(new Error('nested')))
-      },
+      }
     }
     const bench = new Bench({ time: 5, warmup: false })
     bench.add('task', () => ({ [field]: thenable }))
@@ -392,18 +375,15 @@ test('a fulfillment thenable returning a rejected promise leaks no unhandled rej
     then (resolve: (value: unknown) => void): Promise<void> {
       resolve(1)
       return Promise.reject(new Error('late'))
-    },
+    }
   }
   const outer = {
     then (resolve: (value: unknown) => void): void {
       resolve(inner)
-    },
+    }
   }
   const bench = new Bench({ time: 5, warmup: false })
-  bench.add(
-    'task',
-    () => ({ overriddenDuration: outer })
-  )
+  bench.add('task', () => ({ overriddenDuration: outer }))
 
   const { reasons, stop } = listenToUnhandledEvents()
   await bench.run()
@@ -422,14 +402,14 @@ test('a fulfillment value whose `then` getter throws throws no exception', async
         resolve({
           get then (): never {
             throw boom
-          },
+          }
         })
       }, 0)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => thenable, {
-    async: false,
+    async: false
   })
 
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
@@ -441,9 +421,9 @@ test('a fulfillment value whose `then` getter throws throws no exception', async
   expect(exceptions).toEqual([])
   expect(bench.getTask('task')?.result).toMatchObject({
     error: {
-      message: 'task function must be sync when using `runSync()`',
+      message: 'task function must be sync when using `runSync()`'
     },
-    state: 'errored',
+    state: 'errored'
   })
 })
 
@@ -451,11 +431,11 @@ test('a self-fulfilling thenable completes the probe without endless work', asyn
   const self: { then(resolve: (value: unknown) => void): void } = {
     then (resolve: (value: unknown) => void): void {
       resolve(self)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => self, {
-    async: false,
+    async: false
   })
 
   const { reasons, stop } = listenToUnhandledEvents()
@@ -472,21 +452,21 @@ test('a throwing `then` getter at the terminal depth throws no exception', async
   const inner = {
     get then (): never {
       throw boom
-    },
+    }
   }
   const mid = {
     then (resolve: (value: unknown) => void): void {
       resolve(inner)
-    },
+    }
   }
   const outer = {
     then (resolve: (value: unknown) => void): void {
       resolve(mid)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => outer, {
-    async: false,
+    async: false
   })
 
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
@@ -504,16 +484,16 @@ test('a rejected promise returned by a returned thenable leaks no unhandled reje
     then (resolve: (value: unknown) => void): Promise<void> {
       resolve(1)
       return Promise.reject(new Error('returned-chain'))
-    },
+    }
   }
   const outer = {
     then (): unknown {
       return inner
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => outer, {
-    async: false,
+    async: false
   })
 
   const { reasons, stop } = listenToUnhandledEvents()
@@ -582,29 +562,28 @@ testForeign(
       'new Promise((_resolve, reject) => { globalThis.rejecter = reject })',
       context
     ) as Promise<unknown>
-    const rejectForeign = foreignRealm.runInContext(
-      'globalThis.rejecter',
-      context
-    ) as (reason: unknown) => void
+    const rejectForeign = foreignRealm.runInContext('globalThis.rejecter', context) as (
+      reason: unknown
+    ) => void
 
     const inner = {
       then (resolve: (value: unknown) => void): void {
         resolve(foreign)
-      },
+      }
     }
     const mid = {
       then (resolve: (value: unknown) => void): void {
         resolve(inner)
-      },
+      }
     }
     const outer = {
       then (resolve: (value: unknown) => void): void {
         resolve(mid)
-      },
+      }
     }
     const bench = new Bench({ warmup: false })
     bench.add('task', () => outer, {
-      async: false,
+      async: false
     })
 
     const { exceptions, reasons, stop } = listenToUnhandledEvents()
@@ -623,21 +602,21 @@ test('a thenable returning a rejected promise at the last followed depth leaks n
   const third = {
     then (): Promise<unknown> {
       return Promise.reject(new Error('deep-returned'))
-    },
+    }
   }
   const second = {
     then (resolve: (value: unknown) => void): void {
       resolve(third)
-    },
+    }
   }
   const first = {
     then (resolve: (value: unknown) => void): void {
       resolve(second)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => first, {
-    async: false,
+    async: false
   })
 
   const { exceptions, reasons, stop } = listenToUnhandledEvents()
@@ -654,22 +633,22 @@ test('a thenable returning a rejected promise at the boundary attach leaks nothi
   const fourth = {
     then (): Promise<unknown> {
       return Promise.reject(new Error('boundary-returned'))
-    },
+    }
   }
   const third = {
     then (resolve: (value: unknown) => void): void {
       resolve(fourth)
-    },
+    }
   }
   const second = {
     then (resolve: (value: unknown) => void): void {
       resolve(third)
-    },
+    }
   }
   const first = {
     then (resolve: (value: unknown) => void): void {
       resolve(second)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => first, { async: false })
@@ -689,22 +668,22 @@ test('a rejection reason at the boundary attach leaks nothing', async () => {
   const fourth = {
     then (_resolve: unknown, reject: (reason: unknown) => void): void {
       reject(rejected)
-    },
+    }
   }
   const third = {
     then (resolve: (value: unknown) => void): void {
       resolve(fourth)
-    },
+    }
   }
   const second = {
     then (resolve: (value: unknown) => void): void {
       resolve(third)
-    },
+    }
   }
   const first = {
     then (resolve: (value: unknown) => void): void {
       resolve(second)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => first, { async: false })
@@ -727,28 +706,28 @@ test('a boundary value reached through both channels silences its catch once', a
     },
     then (): void {
       // never reached: the boundary only calls `catch`
-    },
+    }
   }
   const fourth = {
     then (resolve: (value: unknown) => unknown): unknown {
       resolve(boundary)
       return boundary
-    },
+    }
   }
   const third = {
     then (resolve: (value: unknown) => void): void {
       resolve(fourth)
-    },
+    }
   }
   const second = {
     then (resolve: (value: unknown) => void): void {
       resolve(third)
-    },
+    }
   }
   const first = {
     then (resolve: (value: unknown) => void): void {
       resolve(second)
-    },
+    }
   }
   const bench = new Bench({ warmup: false })
   bench.add('task', () => first, { async: false })

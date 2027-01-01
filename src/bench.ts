@@ -13,7 +13,7 @@ import type {
   NowFn,
   RemoveEventListenerOptionsArgument,
   TaskResult,
-  TimestampProvider,
+  TimestampProvider
 } from './types'
 
 import {
@@ -21,7 +21,7 @@ import {
   defaultMinimumWarmupTime,
   defaultMinimumTime as defaultTime,
   defaultMinimumWarmupIterations as defaultWarmupIterations,
-  emptyFunction,
+  emptyFunction
 } from './constants'
 import { BenchEvent } from './event'
 import { Task } from './task'
@@ -31,7 +31,7 @@ import {
   defaultConvertTaskResultForConsoleTable,
   getTimestampProvider,
   runtime,
-  runtimeVersion,
+  runtimeVersion
 } from './utils'
 
 const subtractTimerOverheadConcurrencyError =
@@ -45,7 +45,8 @@ export class Bench extends EventTarget implements BenchLike {
     type: K,
     listener: EventListener<K> | EventListenerObject<K> | null,
     options?: AddEventListenerOptionsArgument
-  ) => void) & EventTarget['addEventListener']
+  ) => void) &
+    EventTarget['addEventListener']
 
   /**
    * Executes tasks concurrently based on the specified concurrency mode.
@@ -78,7 +79,8 @@ export class Bench extends EventTarget implements BenchLike {
     type: K,
     listener: EventListener<K> | EventListenerObject<K> | null,
     options?: RemoveEventListenerOptionsArgument
-  ) => void) & EventTarget['removeEventListener']
+  ) => void) &
+    EventTarget['removeEventListener']
 
   readonly retainSamples: boolean
 
@@ -172,7 +174,7 @@ export class Bench extends EventTarget implements BenchLike {
    * @returns the tasks results
    */
   get results (): Readonly<TaskResult>[] {
-    return this.tasks.map(task => task.result)
+    return this.tasks.map((task) => task.result)
   }
 
   /**
@@ -201,21 +203,15 @@ export class Bench extends EventTarget implements BenchLike {
     this.iterations = restOptions.iterations ?? defaultIterations
 
     assert(
-      !(
-        restOptions.now !== undefined &&
-        restOptions.timestampProvider !== undefined
-      ),
+      !(restOptions.now !== undefined && restOptions.timestampProvider !== undefined),
       'Cannot set both `now` and `timestampProvider` options'
     )
-    this.timestampProvider = getTimestampProvider(
-      restOptions.now ?? restOptions.timestampProvider
-    )
+    this.timestampProvider = getTimestampProvider(restOptions.now ?? restOptions.timestampProvider)
 
     this.now = () => this.timestampProvider.toMs(this.timestampProvider.fn())
 
     this.warmup = restOptions.warmup ?? true
-    this.warmupIterations =
-      restOptions.warmupIterations ?? defaultWarmupIterations
+    this.warmupIterations = restOptions.warmupIterations ?? defaultWarmupIterations
     this.warmupTime = restOptions.warmupTime ?? defaultMinimumWarmupTime
     this.setup = restOptions.setup ?? emptyFunction
     this.teardown = restOptions.teardown ?? emptyFunction
@@ -338,10 +334,7 @@ export class Bench extends EventTarget implements BenchLike {
    * @returns the tasks array
    */
   runSync (): Task[] {
-    assert(
-      this.concurrency === null,
-      'Cannot use `concurrency` option when using `runSync`'
-    )
+    assert(this.concurrency === null, 'Cannot use `concurrency` option when using `runSync`')
     if (this.warmup) {
       this.#warmupTasksSync()
     }

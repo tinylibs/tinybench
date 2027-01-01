@@ -13,17 +13,14 @@ export {
   meanAndVariance,
   medianAbsoluteDeviation,
   sortFn,
-  sortSamples,
+  sortSamples
 } from './statistics'
-export type {
-  CalibrateTimerOverheadOptions,
-  TimerOverheadEstimatorKind,
-} from './timer-diagnostics'
+export type { CalibrateTimerOverheadOptions, TimerOverheadEstimatorKind } from './timer-diagnostics'
 export {
   calibrateTimerOverhead,
   classifyTimerSaturation,
   detectTimerSaturation,
-  estimateResolution,
+  estimateResolution
 } from './timer-diagnostics'
 export {
   bunNanoseconds,
@@ -34,5 +31,5 @@ export {
   hrtimeNow,
   hrtimeNowTimestampProvider,
   performanceNow,
-  performanceNowTimestampProvider,
+  performanceNowTimestampProvider
 } from './timestamp'

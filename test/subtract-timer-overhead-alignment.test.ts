@@ -20,9 +20,9 @@ const makeStepProvider = (stepNs: number): TimestampProvider => {
       counter += 1
       return counter * stepNs
     },
-    fromMs: ms => ms * 1_000_000,
+    fromMs: (ms) => ms * 1_000_000,
     name: 'det-step',
-    toMs: nToMs,
+    toMs: nToMs
   }
 }
 
@@ -37,7 +37,7 @@ test('subtractTimerOverhead aligns overridden samples with measured ones in mixe
     subtractTimerOverhead: true,
     time: 0,
     timestampProvider: makeStepProvider(stepNs),
-    warmup: false,
+    warmup: false
   })
   expect(bench.timerOverhead).toBe(stepMs)
 
@@ -58,9 +58,9 @@ test('subtractTimerOverhead aligns overridden samples with measured ones in mixe
   expect(samples).toBeDefined()
   if (!samples) return
   expect(samples.length).toBe(iterations)
-  expect(samples.filter(s => s === K).length).toBe(iterations / 2)
-  expect(samples.filter(s => s === 0).length).toBe(iterations / 2)
-  expect(samples.every(s => s >= 0)).toBe(true)
+  expect(samples.filter((s) => s === K).length).toBe(iterations / 2)
+  expect(samples.filter((s) => s === 0).length).toBe(iterations / 2)
+  expect(samples.every((s) => s >= 0)).toBe(true)
   expect(task.result.latency.min).toBe(0)
   expect(task.result.latency.max).toBe(K)
 })
@@ -73,7 +73,7 @@ test('subtractTimerOverhead alignment holds with the real timer', async () => {
     retainSamples: true,
     subtractTimerOverhead: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   let i = 0
   bench.add('alternating', () => {
@@ -86,7 +86,7 @@ test('subtractTimerOverhead alignment holds with the real timer', async () => {
   if (task?.result.state !== 'completed') return
   const samples = task.result.latency.samples
   if (!samples) return
-  expect(samples.filter(s => s === K).length).toBe(iterations / 2)
-  expect(samples.filter(s => s !== K).every(s => s >= 0)).toBe(true)
-  expect(samples.filter(s => s !== K).length).toBe(iterations / 2)
+  expect(samples.filter((s) => s === K).length).toBe(iterations / 2)
+  expect(samples.filter((s) => s !== K).every((s) => s >= 0)).toBe(true)
+  expect(samples.filter((s) => s !== K).length).toBe(iterations / 2)
 })

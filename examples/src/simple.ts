@@ -12,7 +12,7 @@ bench
     return sum
   })
   .add('slower task', async () => {
-    await new Promise(resolve => setTimeout(resolve, 1)) // we wait 1ms :)
+    await new Promise((resolve) => setTimeout(resolve, 1)) // we wait 1ms :)
   })
 
 await bench.run()

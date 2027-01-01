@@ -15,11 +15,7 @@ export function detectRuntime (g = globalThis as Record<string, unknown>): {
   let runtime: JSRuntime = 'unknown'
   let version = 'unknown'
 
-  if (
-    g.Bun ||
-    (g.process &&
-      (g.process as { versions?: Record<string, string> }).versions?.bun)
-  ) {
+  if (g.Bun || (g.process && (g.process as { versions?: Record<string, string> }).versions?.bun)) {
     runtime = 'bun'
     // `process.versions.bun` can be set without a `Bun` global, e.g. inside a
     // `node:vm` context that was handed the host `process` (vitest's vm pools).
@@ -27,24 +23,18 @@ export function detectRuntime (g = globalThis as Record<string, unknown>): {
     if (bunVersion) {
       version = bunVersion
     } else {
-      const processBunVersion = (
-        g.process as undefined | { versions?: Record<string, string> }
-      )?.versions?.bun
+      const processBunVersion = (g.process as undefined | { versions?: Record<string, string> })
+        ?.versions?.bun
       if (processBunVersion) {
         version = processBunVersion
       }
     }
   } else if (g.Deno) {
     runtime = 'deno'
-    version =
-      (g.Deno as { version?: { deno: string } }).version?.deno ?? 'unknown'
-  } else if (
-    g.process &&
-    (g.process as { release?: { name: string } }).release?.name === 'node'
-  ) {
+    version = (g.Deno as { version?: { deno: string } }).version?.deno ?? 'unknown'
+  } else if (g.process && (g.process as { release?: { name: string } }).release?.name === 'node') {
     runtime = 'node'
-    version =
-      (g.process as { versions?: { node: string } }).versions?.node ?? 'unknown'
+    version = (g.process as { versions?: { node: string } }).versions?.node ?? 'unknown'
   } else if (g.HermesInternal) {
     runtime = 'hermes'
     version =
@@ -53,10 +43,7 @@ export function detectRuntime (g = globalThis as Record<string, unknown>): {
           getRuntimeProperties?: () => Record<string, string>
         }
       ).getRuntimeProperties?.()['OSS Release Version'] ?? 'unknown'
-  } else if (
-    hasNavigatorWithUserAgent(g) &&
-    g.navigator.userAgent === 'Cloudflare-Workers'
-  ) {
+  } else if (hasNavigatorWithUserAgent(g) && g.navigator.userAgent === 'Cloudflare-Workers') {
     runtime = 'workerd'
   } else if (
     hasNavigatorWithUserAgent(g) &&
@@ -76,15 +63,8 @@ export function detectRuntime (g = globalThis as Record<string, unknown>): {
     runtime = 'moddable'
   } else if (g.d8) {
     runtime = 'v8'
-    version =
-      typeof g.version === 'function'
-        ? (g.version as () => string)()
-        : 'unknown'
-  } else if (
-    g.inIon &&
-    g.performance &&
-    (g.performance as { mozMemory?: unknown }).mozMemory
-  ) {
+    version = typeof g.version === 'function' ? (g.version as () => string)() : 'unknown'
+  } else if (g.inIon && g.performance && (g.performance as { mozMemory?: unknown }).mozMemory) {
     runtime = 'spidermonkey'
   } else if (typeof g.$ === 'object' && g.$ !== null && 'IsHTMLDDA' in g.$) {
     runtime = 'jsc'
@@ -94,7 +74,7 @@ export function detectRuntime (g = globalThis as Record<string, unknown>): {
 
   return {
     runtime,
-    version,
+    version
   }
 }
 

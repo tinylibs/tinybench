@@ -8,13 +8,17 @@ test('zero time and iteration budgets still collect one sample (runSync)', () =>
     iterations: 0,
     throws: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   // `async: false` skips the async-detection call, which would
   // otherwise invoke the task once before the run.
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = bench.runSync()
 
@@ -32,13 +36,17 @@ test('zero time and iteration budgets still collect one sample (run)', async () 
     iterations: 0,
     throws: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   // `async: false` skips the async-detection call, which would
   // otherwise invoke the task once before the run.
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = await bench.run()
 
@@ -55,13 +63,17 @@ test('zero warmup budgets remain a no-op', () => {
     time: 0,
     warmup: true,
     warmupIterations: 0,
-    warmupTime: 0,
+    warmupTime: 0
   })
   // `async: false` skips the async-detection call, which would
   // otherwise invoke the task once before the run.
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = bench.runSync()
 
@@ -73,13 +85,17 @@ test.each([
   [{ iterations: Number.NaN, time: 0 }, /`iterations` must be a non-negative number/],
   [{ iterations: -1, time: 0 }, /`iterations` must be a non-negative number/],
   [{ iterations: 0, time: Number.NaN }, /`time` must be a non-negative number/],
-  [{ iterations: 0, time: -1 }, /`time` must be a non-negative number/],
+  [{ iterations: 0, time: -1 }, /`time` must be a non-negative number/]
 ])('invalid run budgets are rejected, not coerced (runSync) %o', (options, message) => {
   let runs = 0
   const bench = new Bench({ ...options, warmup: false })
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = bench.runSync()
 
@@ -92,13 +108,17 @@ test.each([
 
 test.each([
   [{ iterations: Number.NaN, time: 0 }, /`iterations` must be a non-negative number/],
-  [{ iterations: 0, time: -1 }, /`time` must be a non-negative number/],
+  [{ iterations: 0, time: -1 }, /`time` must be a non-negative number/]
 ])('invalid run budgets are rejected, not coerced (run) %o', async (options, message) => {
   let runs = 0
   const bench = new Bench({ ...options, warmup: false })
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = await bench.run()
 
@@ -116,30 +136,32 @@ test('invalid warmup budgets are rejected', async () => {
     time: 0,
     warmup: true,
     warmupIterations: Number.NaN,
-    warmupTime: 0,
+    warmupTime: 0
   })
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = await bench.run()
 
   expect(runs).toBe(0)
   expect(task?.result.state).toBe('errored')
   if (task?.result.state === 'errored') {
-    expect(task.result.error.message).toMatch(
-      /`warmupIterations` must be a non-negative number/
-    )
+    expect(task.result.error.message).toMatch(/`warmupIterations` must be a non-negative number/)
   }
 })
 
 test.each(['run', 'runSync'] as const)(
   'abort during setup wins over the one-sample fallback (%s)',
-  async mode => {
+  async (mode) => {
     const controller = new AbortController()
     // Registered before the task's own abort listener, so this
     // suppresses it and the cached aborted flag would stay false.
-    controller.signal.addEventListener('abort', event => {
+    controller.signal.addEventListener('abort', (event) => {
       event.stopImmediatePropagation()
     })
     let runs = 0
@@ -151,11 +173,15 @@ test.each(['run', 'runSync'] as const)(
       signal: controller.signal,
       throws: true,
       time: 0,
-      warmup: false,
+      warmup: false
     })
-    bench.add('sample', () => {
-      runs++
-    }, { async: false })
+    bench.add(
+      'sample',
+      () => {
+        runs++
+      },
+      { async: false }
+    )
 
     const [task] = mode === 'run' ? await bench.run() : bench.runSync()
 
@@ -168,7 +194,7 @@ test('a mid-run sequential abort with a suppressed listener still dispatches abo
   const controller = new AbortController()
   // Registered before the task's own abort listener, so this
   // suppresses it and the reconciliation must dispatch instead.
-  controller.signal.addEventListener('abort', event => {
+  controller.signal.addEventListener('abort', (event) => {
     event.stopImmediatePropagation()
   })
   const events: string[] = []
@@ -178,14 +204,18 @@ test('a mid-run sequential abort with a suppressed listener still dispatches abo
     signal: controller.signal,
     throws: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
-  bench.add('sample', () => {
-    calls++
-    if (calls === 1) {
-      controller.abort()
-    }
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      calls++
+      if (calls === 1) {
+        controller.abort()
+      }
+    },
+    { async: false }
+  )
   // `bench.add` returns the Bench; listen on the Task itself so this
   // pins the task-level dispatch, not the bench relay.
   const task = bench.getTask('sample')
@@ -198,7 +228,7 @@ test('a mid-run sequential abort with a suppressed listener still dispatches abo
 
   expect(calls).toBe(1)
   expect(executed?.result.state).toBe('aborted-with-statistics')
-  expect(events.filter(event => event === 'abort')).toHaveLength(1)
+  expect(events.filter((event) => event === 'abort')).toHaveLength(1)
   expect(events.indexOf('abort')).toBeLessThan(events.indexOf('complete'))
 })
 
@@ -215,13 +245,13 @@ test('an aborted setup does not read the budgets', () => {
     signal: controller.signal,
     throws: true,
     time: 1,
-    warmup: false,
+    warmup: false
   })
   bench.add('s', () => 1, {
     afterAll: () => {
       afterAll++
     },
-    async: false,
+    async: false
   })
 
   const [executed] = bench.runSync()
@@ -237,7 +267,7 @@ test('rejects a non-numeric time budget in task mode', async () => {
     threshold: 1,
     throws: true,
     time: '2' as unknown as number,
-    warmup: false,
+    warmup: false
   })
   bench.add('s', () => 1, { async: false })
 
@@ -248,7 +278,7 @@ test('rejects a non-numeric time budget in task mode', async () => {
 
 test.each(['run', 'runSync'] as const)(
   'a negative sample does not reactivate a disabled time budget (%s)',
-  async mode => {
+  async (mode) => {
     // Clock readings 2, 0, 0, 2, ...: the first sample is negative.
     const readings = [2, 0, 0, 2]
     let runs = 0
@@ -257,11 +287,15 @@ test.each(['run', 'runSync'] as const)(
       now: () => readings.shift() ?? 2,
       throws: true,
       time: 0,
-      warmup: false,
+      warmup: false
     })
-    bench.add('sample', () => {
-      runs++
-    }, { async: false })
+    bench.add(
+      'sample',
+      () => {
+        runs++
+      },
+      { async: false }
+    )
 
     const [task] = mode === 'run' ? await bench.run() : bench.runSync()
 
@@ -276,7 +310,7 @@ test('zero budgets collect one sample from a real async task (run)', async () =>
     iterations: 0,
     throws: true,
     time: 0,
-    warmup: false,
+    warmup: false
   })
   bench.add('sample', async () => {
     runs++
@@ -300,11 +334,15 @@ test('zero warmup budgets remain a no-op (async warmup)', async () => {
     time: 0,
     warmup: true,
     warmupIterations: 0,
-    warmupTime: 0,
+    warmupTime: 0
   })
-  bench.add('sample', () => {
-    runs++
-  }, { async: false })
+  bench.add(
+    'sample',
+    () => {
+      runs++
+    },
+    { async: false }
+  )
 
   const [task] = await bench.run()
 

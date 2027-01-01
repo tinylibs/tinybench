@@ -1,18 +1,11 @@
-import {
-  Bench,
-  type ConsoleTableConverter,
-  formatNumber,
-  mToNs,
-} from '../../src'
+import { Bench, type ConsoleTableConverter, formatNumber, mToNs } from '../../src'
 
 // A custom converter for `bench.table()` that renders a compact,
 // latency-focused view — omitting the throughput columns (and, for errored
 // tasks, the stack trace) the default converter includes. Pass any function
 // with the `ConsoleTableConverter` signature to `bench.table()` to customize
 // the rows `console.table` prints.
-const compactConverter: ConsoleTableConverter = (
-  task
-): Record<string, number | string> => {
+const compactConverter: ConsoleTableConverter = (task): Record<string, number | string> => {
   const state = task.result.state
   /* eslint-disable perfectionist/sort-objects */
   return {
@@ -21,21 +14,21 @@ const compactConverter: ConsoleTableConverter = (
       ? {
           'Latency avg (ns)': `${formatNumber(mToNs(task.result.latency.mean))} \xb1 ${formatNumber(task.result.latency.rme)}%`,
           'Latency med (ns)': `${formatNumber(mToNs(task.result.latency.p50))} \xb1 ${formatNumber(mToNs(task.result.latency.mad))}`,
-          Samples: task.result.latency.samplesCount,
+          Samples: task.result.latency.samplesCount
         }
       : state !== 'errored'
         ? {
             'Latency avg (ns)': 'N/A',
             'Latency med (ns)': 'N/A',
             Samples: 'N/A',
-            Remarks: state,
+            Remarks: state
           }
         : {
-            Error: task.result.error.message,
+            Error: task.result.error.message
           }),
     ...(state === 'aborted-with-statistics' && {
-      Remarks: state,
-    }),
+      Remarks: state
+    })
   }
   /* eslint-enable perfectionist/sort-objects */
 }
@@ -52,7 +45,7 @@ bench
     return sum
   })
   .add('slower task', async () => {
-    await new Promise(resolve => setTimeout(resolve, 1)) // we wait 1ms :)
+    await new Promise((resolve) => setTimeout(resolve, 1)) // we wait 1ms :)
   })
 
 await bench.run()

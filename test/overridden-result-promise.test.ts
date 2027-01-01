@@ -3,8 +3,7 @@ import { expect, test } from 'vitest'
 import { Bench } from '../src'
 import { flushTurns, listenToUnhandledEvents } from './utils'
 
-const rejecting = (): Promise<never> =>
-  Promise.reject(new Error('rejected override'))
+const rejecting = (): Promise<never> => Promise.reject(new Error('rejected override'))
 
 test.each(['overriddenDuration', 'overriddenIterationCost'] as const)(
   'a rejecting %s override is ignored without an unhandled rejection',
@@ -18,7 +17,7 @@ test.each(['overriddenDuration', 'overriddenIterationCost'] as const)(
       iterations: 2,
       throws: false,
       time: 0,
-      warmup: false,
+      warmup: false
     })
     bench.add('task', () => (calls++ === 0 ? {} : { [field]: rejecting() }))
 

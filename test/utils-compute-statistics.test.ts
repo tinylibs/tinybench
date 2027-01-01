@@ -19,15 +19,8 @@ import { toSortedSamples } from './utils'
  * @param expected - the reference value, correct to the last bit
  * @param label - the assertion label
  */
-const expectClose = (
-  actual: number,
-  expected: number,
-  label: string
-): void => {
-  expect(
-    Math.abs(actual - expected),
-    label
-  ).toBeLessThanOrEqual(expected * 1e-12)
+const expectClose = (actual: number, expected: number, label: string): void => {
+  expect(Math.abs(actual - expected), label).toBeLessThanOrEqual(expected * 1e-12)
 }
 
 test('computeStatistics', () => {
@@ -77,13 +70,9 @@ test('computeStatistics', () => {
 })
 
 test('computeStatistics - finite percentile despite overflowing sample range', () => {
-  const stats = computeStatistics(
-    toSortedSamples([-Number.MAX_VALUE, Number.MAX_VALUE])
-  )
+  const stats = computeStatistics(toSortedSamples([-Number.MAX_VALUE, Number.MAX_VALUE]))
   const expected = Number.MAX_VALUE / 2
-  expect(Math.abs(stats.p75 - expected)).toBeLessThanOrEqual(
-    expected * Number.EPSILON
-  )
+  expect(Math.abs(stats.p75 - expected)).toBeLessThanOrEqual(expected * Number.EPSILON)
 })
 
 test('computeStatistics - sample [0]', () => {
@@ -110,9 +99,7 @@ test('computeStatistics - sample [0]', () => {
 })
 
 test('computeStatistics - big sample [0, 0, ...]', () => {
-  const stats = computeStatistics(
-    toSortedSamples([0, ...new Array<number>(1999).fill(0)])
-  )
+  const stats = computeStatistics(toSortedSamples([0, ...new Array<number>(1999).fill(0)]))
   expect(stats.min, 'min').toBe(0)
   expect(stats.max, 'max').toBe(0)
   expect(stats.df, 'df').toBe(1999)
@@ -134,10 +121,7 @@ test('computeStatistics - big sample [0, 0, ...]', () => {
 
 test('computeStatistics - big sample [0, 1, 2, 3, ...(n+1)[]]', () => {
   const stats = computeStatistics(
-    toSortedSamples([
-      0,
-      ...new Array<number>(1999).fill(0).map((_, i) => i + 1),
-    ])
+    toSortedSamples([0, ...new Array<number>(1999).fill(0).map((_, i) => i + 1)])
   )
   expect(stats.min, 'min').toBe(0)
   expect(stats.max, 'max').toBe(1999)
@@ -156,33 +140,25 @@ test('computeStatistics - big sample [0, 1, 2, 3, ...(n+1)[]]', () => {
   for (const [quantile, expected] of [
     ['p99', 1979.01],
     ['p995', 1989.005],
-    ['p999', 1997.001],
+    ['p999', 1997.001]
   ] as const) {
     expect(Math.abs(stats[quantile] - expected), quantile).toBeLessThanOrEqual(
       expected * Number.EPSILON
     )
   }
   expect(stats.mad, 'mad').toBe(500)
-  expect(Math.abs(stats.aad - 500), 'aad').toBeLessThanOrEqual(
-    500 * Number.EPSILON
-  )
+  expect(Math.abs(stats.aad - 500), 'aad').toBeLessThanOrEqual(500 * Number.EPSILON)
 })
 
 test('computeStatistics - critical value is computed beyond any table bound', () => {
   // The historical table only covered up to 1024 degrees of freedom and
   // returned the normal 1.96 beyond it; the computed value is now exact.
   const stats = computeStatistics(
-    toSortedSamples([
-      0,
-      ...new Array<number>(4999).fill(0).map((_, i) => i + 1),
-    ])
+    toSortedSamples([0, ...new Array<number>(4999).fill(0).map((_, i) => i + 1)])
   )
   expect(stats.df, 'df').toBe(4999)
   expect(stats.critical, 'critical').toBeGreaterThan(1.96)
   // Cornish-Fisher terms at df=4999: (z^3 + z) / (4 * df) = 4.7455e-4, plus
   // (5z^5 + 16z^3 + 3z) / (96 * df^2) = 1.1295e-7.
-  expect(stats.critical, 'critical').toBeCloseTo(
-    1.959963984540054 + 4.7455e-4 + 1.1295e-7,
-    8
-  )
+  expect(stats.critical, 'critical').toBeCloseTo(1.959963984540054 + 4.7455e-4 + 1.1295e-7, 8)
 })

@@ -6,27 +6,23 @@ import { sleep } from './utils'
 // If running in CI, allow a bit more leeway for the mean value
 const maxMeanValue = process.env.CI ? 1100 : 1002
 
-test.each(
-  (
-    [
-      ['hrtimeNow', 'async'],
-      ['hrtimeNow', 'sync'],
-      ['performanceNow', 'async'],
-      ['performanceNow', 'sync'],
-    ] as const
-  )
-)('%s basic (%s)', async (timestampProvider, mode) => {
+test.each([
+  ['hrtimeNow', 'async'],
+  ['hrtimeNow', 'sync'],
+  ['performanceNow', 'async'],
+  ['performanceNow', 'sync']
+] as const)('%s basic (%s)', async (timestampProvider, mode) => {
   const bench = new Bench({
     iterations: 16,
     time: 100,
-    timestampProvider,
+    timestampProvider
   })
   bench
     .add(
       'foo',
       mode === 'async'
         ? async () => {
-          await new Promise(resolve => setTimeout(resolve, 50))
+          await new Promise((resolve) => setTimeout(resolve, 50))
         }
         : () => {
             sleep(50)
@@ -36,7 +32,7 @@ test.each(
       'bar',
       mode === 'async'
         ? async () => {
-          await new Promise(resolve => setTimeout(resolve, 100))
+          await new Promise((resolve) => setTimeout(resolve, 100))
         }
         : () => {
             sleep(100)
@@ -70,12 +66,8 @@ test.each(
   }
   expectLatency(tasks[0].result.latency.mean, 50)
   // throughput mean is ops/s, period is ms unit value
-  expect(
-    tasks[0].result.throughput.mean * tasks[0].result.period
-  ).toBeGreaterThan(999)
-  expect(
-    tasks[0].result.throughput.mean * tasks[0].result.period
-  ).toBeLessThan(maxMeanValue)
+  expect(tasks[0].result.throughput.mean * tasks[0].result.period).toBeGreaterThan(999)
+  expect(tasks[0].result.throughput.mean * tasks[0].result.period).toBeLessThan(maxMeanValue)
 
   expect(tasks[1].name).toEqual('bar')
 
@@ -89,10 +81,6 @@ test.each(
   }
   expectLatency(tasks[1].result.latency.mean, 100)
   // throughput mean is ops/s, period is ms unit value
-  expect(
-    tasks[1].result.throughput.mean * tasks[1].result.period
-  ).toBeGreaterThan(999)
-  expect(
-    tasks[1].result.throughput.mean * tasks[1].result.period
-  ).toBeLessThan(maxMeanValue)
+  expect(tasks[1].result.throughput.mean * tasks[1].result.period).toBeGreaterThan(999)
+  expect(tasks[1].result.throughput.mean * tasks[1].result.period).toBeLessThan(maxMeanValue)
 })

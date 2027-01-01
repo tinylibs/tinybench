@@ -12,7 +12,7 @@ test('autoNowFn - deno', () => {
 
 test('autoNowFn - bun uses Bun.nanoseconds', () => {
   const provider = getTimestampProviderByJSRuntime('bun', {
-    Bun: { nanoseconds: () => 0 },
+    Bun: { nanoseconds: () => 0 }
   })
 
   expect(provider.name).toBe('bunNanoseconds')
@@ -20,9 +20,7 @@ test('autoNowFn - bun uses Bun.nanoseconds', () => {
 })
 
 test('autoNowFn - bun without a Bun global falls back', () => {
-  expect(getTimestampProviderByJSRuntime('bun', {}).name).toBe(
-    'performanceNow'
-  )
+  expect(getTimestampProviderByJSRuntime('bun', {}).name).toBe('performanceNow')
 })
 
 test('autoNowFn - default runtime returns a provider with callable time functions', () => {

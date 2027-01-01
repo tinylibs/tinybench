@@ -3,7 +3,6 @@ import {
   type ConsoleTableConverter,
   formatNumber,
   mToNs,
-  type Task,
 } from '../../src'
 
 // A custom converter for `bench.table()` that renders a compact,
@@ -12,7 +11,7 @@ import {
 // with the `ConsoleTableConverter` signature to `bench.table()` to customize
 // the rows `console.table` prints.
 const compactConverter: ConsoleTableConverter = (
-  task: Task
+  task
 ): Record<string, number | string> => {
   const state = task.result.state
   /* eslint-disable perfectionist/sort-objects */

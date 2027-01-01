@@ -1,11 +1,10 @@
-import type { Task } from './task'
 import type { ConsoleTableConverter } from './types'
 
 import { mToNs } from './conversions'
 import { formatNumber } from './format'
 
 export const defaultConvertTaskResultForConsoleTable: ConsoleTableConverter = (
-  task: Task
+  task
 ): Record<string, number | string> => {
   const state = task.result.state
   /* eslint-disable perfectionist/sort-objects */

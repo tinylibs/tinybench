@@ -17,6 +17,7 @@ const EventBase: new (type: string) => Omit<Event, 'type'> = globalThis.Event
  */
 class BenchEvent<
   K extends BenchEvents = BenchEvents,
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- M is part of the public `BenchEvent<K, M>` surface (see `EventListener<E, M>`); it only narrows the `task` accessor below
   M extends 'bench' | 'task' = 'bench'
 > extends EventBase {
   declare type: K

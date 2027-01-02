@@ -67,7 +67,7 @@
     "eslint-plugin-perfectionist": "5.14.0",
     "nano-staged": "1.0.2",
     "neostandard": "0.14.2",
-    "oxfmt": "^0.85.0",
+    "oxfmt": "0.85.0",
     "simple-git-hooks": "2.14.0",
     "size-limit": "14.3.0",
     "tsdown": "0.23.13",

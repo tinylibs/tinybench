@@ -1,6 +1,6 @@
 {
   "name": "tinybench",
-  "version": "6.2.6",
+  "version": "6.2.7",
   "description": "🔎 A simple, tiny and lightweight benchmarking library!",
   "keywords": [
     "benchmark",

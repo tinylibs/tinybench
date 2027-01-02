@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>BenchOptions | tinybench - v6.2.6</title><meta name="description" content="Documentation for tinybench"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">tinybench - v6.2.6</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>BenchOptions | tinybench - v6.2.7</title><meta name="description" content="Documentation for tinybench"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">tinybench - v6.2.7</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -14,14 +14,14 @@
 <div class="tsd-comment tsd-typography"><p>Bench options</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">BenchOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#concurrency">concurrency</a><span class="tsd-signature-symbol">?:</span> <a href="../types/Concurrency.html" class="tsd-signature-type tsd-kind-type-alias">Concurrency</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#iterations">iterations</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#name">name</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#now">now</a><span class="tsd-signature-symbol">?:</span> <a href="../types/NowFn.html" class="tsd-signature-type tsd-kind-type-alias">NowFn</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retainsamples">retainSamples</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#setup">setup</a><span class="tsd-signature-symbol">?:</span> <a href="../types/Hook.html" class="tsd-signature-type tsd-kind-type-alias">Hook</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#signal">signal</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AbortSignal</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#subtracttimeroverhead">subtractTimerOverhead</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#teardown">teardown</a><span class="tsd-signature-symbol">?:</span> <a href="../types/Hook.html" class="tsd-signature-type tsd-kind-type-alias">Hook</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#threshold">threshold</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#throws">throws</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#time">time</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timestampprovider">timestampProvider</a><span class="tsd-signature-symbol">?:</span> <a href="TimestampProvider.html" class="tsd-signature-type tsd-kind-interface">TimestampProvider</a> <span class="tsd-signature-symbol">|</span> <a href="../types/TimestampFns.html" class="tsd-signature-type tsd-kind-type-alias">TimestampFns</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#warmup">warmup</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#warmupiterations">warmupIterations</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#warmuptime">warmupTime</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="291">
+<section class="tsd-panel tsd-hierarchy" data-refl="293">
 <h4>Hierarchy (<a href="../hierarchy.html#BenchOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">BenchOptions</span>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="ResolvedBenchOptions.html" class="tsd-signature-type tsd-kind-interface">ResolvedBenchOptions</a></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L154">src/types.ts:154</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L151">src/types.ts:151</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -60,11 +60,15 @@
 </ul>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L162">src/types.ts:162</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L159">src/types.ts:159</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="iterations"><code class="tsd-tag">Optional</code><span>iterations</span><a href="#iterations" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">iterations</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Minimum iterations per task in sequential modes (<code>null</code> and <code>'bench'</code>).
+Must be a non-negative number; <code>NaN</code> and negative values are rejected
+with an errored result instead of being coerced. In sequential modes a
+run always collects at least one sample, so <code>iterations: 0</code> together
+with <code>time: 0</code> still runs the task once.
 With <code>concurrency: 'task'</code>, a positive value instead caps scheduled
 iterations; scheduling stops when either positive iteration or time limit
 is reached. Zero disables this limit in that mode and requires a finite
@@ -79,21 +83,21 @@ With <code>concurrency: 'task'</code> it must be a non-negative safe integer or
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L174">src/types.ts:174</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L175">src/types.ts:175</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="name"><code class="tsd-tag">Optional</code><span>name</span><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Benchmark name.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L179">src/types.ts:179</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L180">src/types.ts:180</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="now"><code class="tsd-tag">Optional</code><span>now</span><a href="#now" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">now</span><span class="tsd-signature-symbol">?:</span> <a href="../types/NowFn.html" class="tsd-signature-type tsd-kind-type-alias">NowFn</a></div>
 <div class="tsd-comment tsd-typography"><p>Function to get the current timestamp in milliseconds.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L184">src/types.ts:184</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L185">src/types.ts:185</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retainsamples"><code class="tsd-tag">Optional</code><span>retain<wbr/>Samples</span><a href="#retainsamples" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retainSamples</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -106,7 +110,7 @@ With <code>concurrency: 'task'</code> it must be a non-negative safe integer or
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L190">src/types.ts:190</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L191">src/types.ts:191</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setup"><code class="tsd-tag">Optional</code><span>setup</span><a href="#setup" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">setup</span><span class="tsd-signature-symbol">?:</span> <a href="../types/Hook.html" class="tsd-signature-type tsd-kind-type-alias">Hook</a></div>
@@ -115,14 +119,14 @@ the run fails with its error and the phase's <a href="#teardown" class="tsd-kind
 run.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L197">src/types.ts:197</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L198">src/types.ts:198</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="signal"><code class="tsd-tag">Optional</code><span>signal</span><a href="#signal" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">signal</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AbortSignal</span></div>
 <div class="tsd-comment tsd-typography"><p>An AbortSignal for aborting the benchmark.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L202">src/types.ts:202</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L203">src/types.ts:203</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="subtracttimeroverhead"><code class="tsd-tag">Optional</code><span>subtract<wbr/>Timer<wbr/>Overhead</span><a href="#subtracttimeroverhead" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">subtractTimerOverhead</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -173,7 +177,7 @@ estimate is <code>0</code> and the correction is a no-op.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L252">src/types.ts:252</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L253">src/types.ts:253</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="teardown"><code class="tsd-tag">Optional</code><span>teardown</span><a href="#teardown" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">teardown</span><span class="tsd-signature-symbol">?:</span> <a href="../types/Hook.html" class="tsd-signature-type tsd-kind-type-alias">Hook</a></div>
@@ -181,7 +185,7 @@ estimate is <code>0</code> and the correction is a no-op.</p>
 run when the phase's <a href="#setup" class="tsd-kind-property">setup</a> throws.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L258">src/types.ts:258</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L259">src/types.ts:259</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="threshold"><code class="tsd-tag">Optional</code><span>threshold</span><a href="#threshold" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">threshold</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
@@ -199,7 +203,7 @@ requires a finite, positive iteration cap (<code>iterations</code> for run or
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L269">src/types.ts:269</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L270">src/types.ts:270</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="throws"><code class="tsd-tag">Optional</code><span>throws</span><a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">throws</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -212,11 +216,16 @@ requires a finite, positive iteration cap (<code>iterations</code> for run or
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L275">src/types.ts:275</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L276">src/types.ts:276</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="time"><code class="tsd-tag">Optional</code><span>time</span><a href="#time" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">time</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Time budget per task in milliseconds. Sequential modes keep running
+<div class="tsd-comment tsd-typography"><p>Time budget per task in milliseconds. Must be a non-negative number;
+<code>NaN</code> and negative values are rejected with an errored result. Zero
+disables the time budget in sequential modes (the run then finishes at
+the minimum iteration count, which is at least one sample), and a
+negative sample from a decreasing clock does not reactivate it.
+Sequential modes keep running
 until both this budget and the minimum iteration count are met. With
 <code>concurrency: 'task'</code>, a positive finite value instead limits scheduling
 by elapsed time; reaching either positive limit stops new iterations.</p>
@@ -228,7 +237,7 @@ by elapsed time; reaching either positive limit stops new iterations.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L284">src/types.ts:284</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L290">src/types.ts:290</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="timestampprovider"><code class="tsd-tag">Optional</code><span>timestamp<wbr/>Provider</span><a href="#timestampprovider" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timestampProvider</span><span class="tsd-signature-symbol">?:</span> <a href="TimestampProvider.html" class="tsd-signature-type tsd-kind-interface">TimestampProvider</a> <span class="tsd-signature-symbol">|</span> <a href="../types/TimestampFns.html" class="tsd-signature-type tsd-kind-type-alias">TimestampFns</a></div>
@@ -236,7 +245,7 @@ by elapsed time; reaching either positive limit stops new iterations.</p>
 will be used.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L290">src/types.ts:290</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L296">src/types.ts:296</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="warmup"><code class="tsd-tag">Optional</code><span>warmup</span><a href="#warmup" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">warmup</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -249,16 +258,20 @@ will be used.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L296">src/types.ts:296</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L302">src/types.ts:302</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="warmupiterations"><code class="tsd-tag">Optional</code><span>warmup<wbr/>Iterations</span><a href="#warmupiterations" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">warmupIterations</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Warmup iteration limit. <a href="../classes/Task.html#warmup" class="tsd-kind-method">Task.warmup</a> uses the mode-dependent
 semantics of <a href="#iterations" class="tsd-kind-property">iterations</a>; <a href="../classes/Task.html#warmupsync" class="tsd-kind-method">Task.warmupSync</a> always treats
-this as a minimum.
+this as a minimum. Must be a non-negative number; <code>NaN</code> and negative
+values are rejected. In sequential modes, zero together with
+<code>warmupTime: 0</code> makes warmup a no-op (unlike a run, warmup collects
+no fallback sample): no task call, but its hooks still run.
 In async <a href="../classes/Task.html#warmup" class="tsd-kind-method">Task.warmup</a> with <code>concurrency: 'task'</code> it must be a
 non-negative safe integer or <code>Infinity</code>. An infinite value requires a
-finite <code>threshold</code>. <a href="../classes/Task.html#warmupsync" class="tsd-kind-method">Task.warmupSync</a> does not apply this validation.</p>
+finite <code>threshold</code>. <a href="../classes/Task.html#warmupsync" class="tsd-kind-method">Task.warmupSync</a> applies only the finite,
+non-negative-number validation, not the safe-integer one.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-default">
@@ -267,13 +280,14 @@ finite <code>threshold</code>. <a href="../classes/Task.html#warmupsync" class="
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L307">src/types.ts:307</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L317">src/types.ts:317</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="warmuptime"><code class="tsd-tag">Optional</code><span>warmup<wbr/>Time</span><a href="#warmuptime" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">warmupTime</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Warmup time budget in milliseconds. <a href="../classes/Task.html#warmup" class="tsd-kind-method">Task.warmup</a> uses the
 mode-dependent semantics of <a href="#time" class="tsd-kind-property">time</a>; <a href="../classes/Task.html#warmupsync" class="tsd-kind-method">Task.warmupSync</a>
-always uses the sequential budget.</p>
+always uses the sequential budget. Must be a non-negative number;
+<code>NaN</code> and negative values are rejected.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-default">
@@ -282,7 +296,7 @@ always uses the sequential budget.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/d8b9ca1461398ba3ca196356b514efffa1a97103/src/types.ts#L315">src/types.ts:315</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/tinylibs/tinybench/blob/bae1e851faecaac12fe7ce23447c9b83a107bb2c/src/types.ts#L326">src/types.ts:326</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -301,7 +315,7 @@ always uses the sequential budget.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
 <div><a href="#concurrency"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>concurrency</span></a><a href="#iterations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>iterations</span></a><a href="#name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>name</span></a><a href="#now"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>now</span></a><a href="#retainsamples"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>retain<wbr/>Samples</span></a><a href="#setup"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>setup</span></a><a href="#signal"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>signal</span></a><a href="#subtracttimeroverhead"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>subtract<wbr/>Timer<wbr/>Overhead</span></a><a href="#teardown"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>teardown</span></a><a href="#threshold"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>threshold</span></a><a href="#throws"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>throws</span></a><a href="#time"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>time</span></a><a href="#timestampprovider"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>timestamp<wbr/>Provider</span></a><a href="#warmup"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>warmup</span></a><a href="#warmupiterations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>warmup<wbr/>Iterations</span></a><a href="#warmuptime"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>warmup<wbr/>Time</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../index.html">tinybench - v6.2.6</a>
+<nav class="tsd-navigation"><a href="../index.html">tinybench - v6.2.7</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
